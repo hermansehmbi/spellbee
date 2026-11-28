@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="bubblegum" data-font="rounded" data-size="m">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spell Bee Quest</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700;800&family=Patrick+Hand&family=Comic+Neue:wght@400;700&family=Libre+Franklin:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: gentle, cheerful kids' puzzle book in soft pastels (Word Quest family)
+   IDEA: a sticker chart for a spelling bee: every task is a square that fills with colour
+   PICTURE: the 20-week x 7-row progress map on the home screen
+   COLOUR and TYPE: five pastel themes and four fonts each kid picks; Baloo 2 headings, Nunito body
+   LAYOUT: header with player chip and stats, tabs, map left with this-week tasks right */
+:root{color-scheme:light}
+html[data-theme=bubblegum]{--soft:#efb8d3;--bg:#fff5f9;--panel:#ffe6f0;--ink:#47233d;--muted:#8b5d7d;--word:#fff0b3;--sel:#ff9ec7;--blk:#6b3a5e;--pop:#ff7eb3;--cell:#fff;--pop-rgb:255,126,179}
+html[data-theme=mint]{--soft:#a8dcc8;--bg:#f3fcf8;--panel:#d9f4e8;--ink:#1f3d33;--muted:#55786b;--word:#fff2b8;--sel:#7fdcb6;--blk:#2f5c4e;--pop:#3fbf8f;--cell:#fff;--pop-rgb:63,191,143}
+html[data-theme=lavender]{--soft:#cbbff4;--bg:#f8f5ff;--panel:#e9e2ff;--ink:#2f2752;--muted:#6a6290;--word:#ffe9b8;--sel:#b7a4ff;--blk:#463b7a;--pop:#8b73f0;--cell:#fff;--pop-rgb:139,115,240}
+html[data-theme=peach]{--soft:#f6c7a6;--bg:#fff8f2;--panel:#ffe6d3;--ink:#4a2e1f;--muted:#8c6450;--word:#fff3b0;--sel:#ffb98a;--blk:#7a4a33;--pop:#ff935c;--cell:#fff;--pop-rgb:255,147,92}
+html[data-theme=sky]{--soft:#b3d3f4;--bg:#f4f9ff;--panel:#dcecff;--ink:#1d3350;--muted:#56708f;--word:#fff1b5;--sel:#8fc4ff;--blk:#2e4c75;--pop:#4d9cf0;--cell:#fff;--pop-rgb:77,156,240}
+html[data-font=rounded]{--fh:'Baloo 2',Nunito,sans-serif;--fb:Nunito,system-ui,sans-serif}
+html[data-font=hand]{--fh:'Patrick Hand','Comic Sans MS',cursive;--fb:'Patrick Hand','Comic Sans MS',cursive}
+html[data-font=comic]{--fh:'Comic Neue','Comic Sans MS',cursive;--fb:'Comic Neue','Comic Sans MS',cursive}
+html[data-font=classic]{--fh:'Libre Franklin',Arial,sans-serif;--fb:'Libre Franklin',Arial,sans-serif}
+html[data-size=s]{--fs:15px}html[data-size=m]{--fs:17px}html[data-size=l]{--fs:20px}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:var(--fs)/1.5 var(--fb);overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--pop);outline-offset:2px}
+h1,h2,h3{font-family:var(--fh);line-height:1.1;margin:0;text-wrap:balance}
+[hidden]{display:none!important}
+.top{background:var(--panel);padding:14px max(3vw,16px) 0}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.toprow{max-width:1320px;margin:auto;justify-content:space-between;gap:12px 20px}
+.brand{display:flex;gap:12px;align-items:center}
+.brand svg{width:46px;height:46px;flex:none}
+h1{font-size:clamp(28px,3.4vw,40px);font-weight:800}
+.sub{margin:0;color:var(--muted);font-size:.85em}
+.chip{background:var(--bg);border-radius:16px;padding:6px 14px;display:flex;flex-direction:column;line-height:1.15;min-width:84px;border:0;text-align:left}
+.chip small{font-size:13px;color:var(--muted)}
+.chip b{font:800 1.25em var(--fh);white-space:nowrap}
+.chip.me{flex-direction:row;align-items:center;gap:10px}.chip.me>span:last-child{display:flex;flex-direction:column}
+.av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font:800 18px var(--fh);color:#fff;flex:none}
+.tabs{max-width:1320px;margin:12px auto 0;display:flex;gap:4px;overflow-x:auto}
+.tabs button{border:0;background:transparent;padding:10px 18px;border-radius:14px 14px 0 0;font-weight:800;min-height:44px;color:var(--muted);flex:none}
+.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+main{max-width:1320px;margin:auto;padding:18px max(3vw,16px) 56px}
+.view>h2{font-size:1.9em;margin:4px 0 6px}
+.lead{color:var(--muted);margin:0 0 14px}
+.btn{border:2px solid var(--ink);background:var(--cell);border-radius:14px;padding:6px 14px;min-height:44px;font-weight:800;line-height:1.2}
+.btn small{display:block;font-weight:400;font-size:13px;color:var(--muted)}
+.btn.pop{background:var(--pop);border-color:var(--pop);color:#fff}
+.btn.pop small{color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.icon{border:0;background:var(--blk);color:#fff;border-radius:12px;width:44px;height:44px;display:grid;place-items:center;flex:none}
+.icon svg{width:22px;height:22px}
+.card{background:var(--panel);border-radius:18px;padding:14px 16px}
+.empty{background:var(--panel);border-radius:18px;padding:20px;color:var(--muted)}
+input,select{border:2px solid var(--blk);border-radius:12px;padding:8px 10px;background:var(--cell);min-height:44px;font-size:16px}
+.home{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,330px);gap:24px;align-items:start}
+@media(max-width:980px){.home{grid-template-columns:minmax(0,1fr)}}
+.mapwrap{background:var(--panel);border-radius:22px;padding:14px 14px 10px}
+.maphd{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin:0 4px 10px}
+.maphd h3{font-size:1.35em}
+.mapscroll{overflow-x:auto;padding-bottom:6px}
+.map{display:grid;grid-template-columns:118px repeat(20,minmax(26px,1fr));gap:4px;min-width:720px}
+.map .wk{font:800 13px var(--fh);text-align:center;color:var(--muted);line-height:1.1;padding:2px 0;border:0;background:transparent;border-radius:6px}
+.map .wk.sel{background:var(--cell);color:var(--ink)}
+.map .wk.now{text-decoration:underline;text-underline-offset:3px}
+.map .lab{font-size:13px;font-weight:800;display:flex;align-items:center;white-space:nowrap}
+.px{aspect-ratio:1;border-radius:6px;border:0;padding:0;background:var(--cell);box-shadow:inset 0 0 0 1.5px var(--soft);position:relative}
+.px[data-s]{box-shadow:none}
+.px.cur{box-shadow:inset 0 0 0 2px var(--blk)}
+.px.lock{background:repeating-linear-gradient(45deg,var(--cell) 0 4px,var(--bg) 4px 8px);cursor:not-allowed}
+.px.star::after{content:'★';position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:12px}
+.legend{display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--muted);margin:8px 4px 0}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:4px}
+.side{display:grid;gap:12px}
+.task{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;background:var(--cell);border:2px solid var(--panel);border-radius:16px;padding:10px 12px;text-align:left;width:100%}
+.task b{font-family:var(--fh);font-size:1.1em;display:block;line-height:1.15}
+.task small{color:var(--muted);font-size:13px}
+.task .dot{width:16px;height:16px;border-radius:5px;background:var(--cell);box-shadow:inset 0 0 0 1.5px var(--soft)}
+.task .go{font-weight:800;color:var(--pop);white-space:nowrap}
+.task.done .go{color:var(--muted)}
+.under{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+@media(max-width:700px){.under{grid-template-columns:minmax(0,1fr)}}
+.uh{font-family:var(--fh);font-size:1.15em;display:block;margin-bottom:6px}
+.medals{display:flex;gap:4px;flex-wrap:wrap}
+.medals svg{width:30px;height:30px}
+.medals.big2 svg{width:44px;height:44px}
+.fline{display:grid;grid-template-columns:28px 5em 1fr 2.5em;gap:8px;align-items:center;margin-top:6px;font-weight:800}
+.fline .t{height:10px;background:var(--cell);border-radius:99px;overflow:hidden}.fline .t i{display:block;height:100%;background:var(--pop)}
+.fline b{text-align:right}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
+.mweek{background:var(--panel);border-radius:18px;padding:10px 12px}
+.mwh{display:flex;justify-content:space-between;gap:8px;font-size:.9em}.mwh b{font-family:var(--fh);font-size:1.15em}.mwh span{color:var(--muted)}
+.mrow{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:6px}
+.mb{display:grid;justify-items:center;gap:2px;text-align:center}.mb svg{width:46px;height:46px}.mb small{font-size:12px;line-height:1.15;color:var(--muted)}
+.mb.off svg{opacity:.35;filter:grayscale(1)}
+.deck{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:16px;scrollbar-width:none;border-radius:24px}
+.deck::-webkit-scrollbar{display:none}
+.slide{flex:0 0 100%;scroll-snap-align:start;background:var(--panel);border-radius:24px;padding:clamp(20px,4vw,40px);min-height:380px;display:grid;align-content:start;gap:14px}
+.slide .tag{font:800 14px var(--fb);color:var(--muted)}
+.slide h3{font-size:clamp(30px,4vw,46px)}
+.slide p{margin:0;font-size:1.2em;max-width:60ch}
+.key{font:800 clamp(20px,2.4vw,28px)/1.25 var(--fh)!important;background:var(--word);border-radius:16px;padding:12px 18px;box-shadow:inset 0 0 0 2px var(--blk)}
+.story{background:var(--cell);border-radius:18px;padding:14px 18px;max-width:62ch}
+.big{font:800 clamp(30px,4.6vw,52px)/1.15 var(--fh);letter-spacing:.02em}
+.hl{color:var(--pop);text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:6px}
+.exs{display:flex;flex-wrap:wrap;gap:10px}
+.ex{background:var(--cell);border:0;border-radius:16px;padding:10px 16px;font:800 1.45em var(--fh);display:flex;gap:8px;align-items:center;box-shadow:0 2px 0 var(--soft)}
+.ex svg{width:18px;height:18px;color:var(--muted)}
+.exgroup{display:grid;gap:6px}.exgroup>b{font:800 14px var(--fb);color:var(--muted)}
+.trap{background:var(--word);border-radius:18px;padding:14px 16px;border:2px dashed var(--blk)}
+.deckbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap}
+.pips{display:flex;gap:6px;flex-wrap:wrap}
+.pips i{width:10px;height:10px;border-radius:50%;background:var(--soft)}
+.pips i.on{background:var(--blk)}
+.round{max-width:760px;margin:auto;display:grid;gap:14px}
+.rhd{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.prog{height:12px;border-radius:99px;background:var(--panel);overflow:hidden}
+.prog i{display:block;height:100%;background:var(--pop);border-radius:99px;transition:width .4s}
+.qcard{background:var(--panel);border-radius:26px;padding:clamp(18px,4vw,32px);display:grid;gap:16px;justify-items:center;text-align:center}
+.speak{width:120px;height:120px;border-radius:50%;border:0;background:var(--pop);color:#fff;display:grid;place-items:center;box-shadow:0 6px 0 var(--blk)}
+.speak.sm{width:84px;height:84px}
+.speak svg{width:56px;height:56px}
+.speak:active{transform:translateY(3px);box-shadow:0 3px 0 var(--blk)}
+.helps{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.helps .btn{font-size:15px;min-width:110px}
+.info{background:var(--cell);border-radius:16px;padding:10px 16px;min-height:48px;width:100%;max-width:560px;display:grid;place-items:center}
+.info i{color:var(--muted)}
+.answer{display:flex;gap:10px;width:100%;max-width:560px}
+.answer input{flex:1;font:800 26px var(--fh);text-align:center;letter-spacing:.06em;min-height:60px;border-width:3px;border-radius:16px}
+.answer .btn{min-width:110px}
+.blanks{font:800 clamp(34px,6vw,56px)/1 var(--fh);letter-spacing:.12em;display:flex;flex-wrap:wrap;justify-content:center;gap:2px 4px}
+.blanks span.b{color:var(--pop);border-bottom:4px solid var(--pop);min-width:.7em;display:inline-block;text-align:center}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%;max-width:560px}
+.opts button{border:3px solid var(--blk);background:var(--cell);border-radius:18px;min-height:64px;font:800 1.45em var(--fh);overflow-wrap:anywhere}
+.opts button.ok{background:#d8f5e3;border-color:#2f9e5b}
+.opts button.no{background:#fde2e2;border-color:#d14b4b}
+.fb{width:100%;max-width:560px;border-radius:18px;padding:12px 16px;text-align:left}
+.fb.ok{background:#e3f7ea}.fb.no{background:#fdeaea}
+.fb b{font-family:var(--fh);font-size:1.25em}
+.err{color:#c62f2f;font-size:14px;min-height:1.2em;margin:0}
+.diff{font:800 1.4em var(--fh);letter-spacing:.04em}
+.diff .x{color:#d14b4b;text-decoration:line-through}
+.mode{font-size:13px;font-weight:800;background:var(--cell);border-radius:99px;padding:4px 12px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.fam{background:var(--panel);border-radius:22px;padding:16px;display:grid;gap:10px}
+.fam .hd{display:flex;gap:12px;align-items:center}
+.fam .hd .av{width:54px;height:54px;font-size:24px}
+.fam h3{font-size:1.5em}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.stat{background:var(--cell);border-radius:14px;padding:8px 10px}
+.stat small{display:block;color:var(--muted);font-size:13px}
+.stat b{font:800 1.4em var(--fh)}
+.mini{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.mini i{aspect-ratio:1;border-radius:3px;background:var(--cell);box-shadow:inset 0 0 0 1px var(--soft)}
+.badge{display:flex;gap:12px;align-items:center;background:var(--panel);border-radius:18px;padding:12px 14px}
+.badge svg{width:56px;height:56px;flex:none}
+.badge.off{opacity:.45;filter:grayscale(1)}
+.badge p{margin:0;font-size:.9em;color:var(--muted)}
+.badge h3{font-size:1.2em}
+.seg{display:flex;gap:4px;background:var(--panel);padding:5px;border-radius:16px;flex-wrap:wrap}
+.seg button{border:0;background:transparent;border-radius:12px;padding:6px 12px;min-height:40px;font-weight:800}
+.seg button[aria-pressed=true]{background:var(--cell);box-shadow:0 2px 0 var(--blk)}
+table{border-collapse:collapse;width:100%;background:var(--panel);border-radius:18px;overflow:hidden}
+th,td{padding:9px 10px;text-align:left;border-bottom:1px solid var(--bg);font-size:.9em;vertical-align:middle}
+th{font-family:var(--fh)}
+td.num{text-align:right;white-space:nowrap}
+.scroll{overflow-x:auto}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-top:16px}
+.bars{display:grid;gap:8px}
+.bar{display:grid;grid-template-columns:minmax(0,10em) 1fr 3.5em;gap:8px;align-items:center;font-size:.9em}
+.bar span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .t{height:12px;background:var(--cell);border-radius:99px;overflow:hidden}
+.bar .t i{display:block;height:100%;background:var(--pop);border-radius:99px}
+.bar .v{text-align:right;font-weight:800}
+.wlist{display:flex;flex-wrap:wrap;gap:6px}
+.wlist span{background:var(--cell);border-radius:10px;padding:3px 10px;font-weight:800}
+.ov{position:fixed;inset:0;background:#2a1e3acc;display:grid;place-items:center;z-index:30;padding:16px}
+.modal{background:var(--bg);border-radius:26px;padding:24px;max-width:600px;width:100%;max-height:92vh;overflow:auto}
+.modal h2{font-size:1.8em;margin-bottom:6px}
+.who{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;margin-top:14px}
+.who button{border:0;background:var(--panel);border-radius:20px;padding:16px 10px;display:grid;justify-items:center;gap:8px;font-weight:800}
+.who button[aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--blk)}
+.who .av{width:64px;height:64px;font-size:28px}
+.who small{font-weight:400;color:var(--muted);font-size:13px}
+.login{margin-top:16px;display:grid;gap:8px;max-width:320px}
+.swatches{display:flex;flex-wrap:wrap;gap:10px}
+.swatches button{border:3px solid transparent;border-radius:16px;padding:8px 10px;display:grid;gap:4px;justify-items:center;min-width:92px;font-weight:800;font-size:14px}
+.swatches button[aria-pressed=true]{border-color:var(--ink)}
+.dots{display:flex;gap:3px}.dots i{width:16px;height:16px;border-radius:50%;display:block}
+.optrow{margin:16px 0 6px;font-family:var(--fh);font-size:1.15em}
+.score{font:800 72px/1 var(--fh);color:var(--pop);text-align:center}
+.toast{visibility:hidden;position:fixed;left:50%;bottom:18px;transform:translate(-50%,170%);background:var(--ink);color:var(--bg);border-radius:18px;padding:12px 18px;width:max-content;max-width:min(560px,92vw);box-shadow:0 10px 30px #0004;transition:transform .35s;z-index:40}
+.toast.show{visibility:visible;transform:translate(-50%,0)}
+.toast b{font:800 1.2em var(--fh);color:var(--word)}
+.busy{position:fixed;inset:0;display:grid;place-items:center;background:#fff8;z-index:60;font:800 1.4em var(--fh)}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
+@media(max-width:600px){.answer{flex-direction:column}.helps .btn{min-width:0;flex:1 1 40%}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top" id="hdr" hidden>
+  <div class="row toprow">
+    <div class="brand">
+      <svg viewBox="0 0 46 46" aria-hidden="true"><rect width="46" height="46" rx="10" fill="var(--blk)"/><path d="M23 7l13 7.5v15L23 37 10 29.5v-15z" fill="var(--word)"/><path d="M16 19h14M16 24h14M16 29h14" stroke="var(--blk)" stroke-width="3" stroke-linecap="round"/><circle cx="23" cy="13" r="3" fill="var(--pop)"/></svg>
+      <div><h1>Spell Bee Quest</h1><p class="sub">Spelling Bee of Canada 2027 · <span id="lvName"></span></p></div>
+    </div>
+    <div class="row">
+      <button class="chip me" id="meBtn" aria-label="Switch player"><span class="av" id="meAv"></span><span><small>Signed in</small><b id="meName"></b></span></button>
+      <div class="chip"><small>This week</small><b id="cWeek"></b></div>
+      <div class="chip" id="cMastW"><small>Words mastered</small><b id="cMast"></b></div>
+      <div class="chip" id="cStrW"><small>Day streak</small><b id="cStreak"></b></div>
+      <button class="btn" id="styleBtn">My style</button>
+    </div>
+  </div>
+  <nav class="tabs" role="tablist" id="tabs"></nav>
+</header>
+
+<main>
+<section class="view" id="v-home" hidden></section>
+<section class="view" id="v-lesson" hidden></section>
+<section class="view" id="v-round" hidden></section>
+<section class="view" id="v-family" hidden></section>
+<section class="view" id="v-medals" hidden></section>
+<section class="view" id="v-parent" hidden></section>
+</main>
+
+<div class="ov" id="whoOv">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="whoT">
+    <h2 id="whoT">Who's spelling today?</h2>
+    <p class="lead" style="margin:0" id="whoLead">Loading…</p>
+    <div class="who" id="whoList"></div>
+    <form class="login" id="loginF" hidden>
+      <label for="pw" id="pwLbl">Password</label>
+      <input id="pw" type="password" autocomplete="off">
+      <p class="err" id="pwErr"></p>
+      <div class="row"><button class="btn pop" type="submit" id="pwGo">Let's go</button></div>
+    </form>
+  </div>
+</div>
+
+<div class="ov" id="styleOv" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="styT">
+    <h2 id="styT">My style</h2>
+    <div class="optrow">Colours</div><div class="swatches" id="swTheme"></div>
+    <div class="optrow">Font</div><div class="swatches" id="swFont"></div>
+    <div class="optrow">Text size</div><div class="swatches" id="swSize"></div>
+    <div class="optrow">Reading speed</div><div class="swatches" id="swRate"></div>
+    <div class="optrow">Voice</div><div class="row"><select id="voiceSel" aria-label="Voice" style="max-width:100%"></select><button class="btn" id="voiceTry">Hear a sample</button></div>
+    <p class="lead" style="margin:6px 0 0;font-size:13px">These are the voices on this computer.</p>
+    <div class="row" style="margin-top:18px"><button class="btn pop" id="styleDone">Done</button></div>
+  </div>
+</div>
+
+<div class="ov" id="doneOv" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="dT" style="max-width:460px;text-align:center">
+    <h2 id="dT">Round complete!</h2>
+    <div class="score" id="dScore"></div>
+    <p class="lead" id="dSub" style="margin:6px 0 12px"></p>
+    <div id="dMiss" style="text-align:left"></div>
+    <div id="dMedal" style="text-align:left;margin-top:10px"></div>
+    <p class="err" id="dErr"></p>
+    <div class="row" style="justify-content:center;margin-top:14px"><button class="btn" id="dAgain">Practise missed words</button><button class="btn pop" id="dHome">Back to my map</button></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="busy" id="busy" hidden>One moment…</div>
+<canvas id="fx"></canvas>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const spk='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+
+/* ---------- server bridge ---------- */
+const API_URL='https://script.google.com/macros/s/AKfycbwC3bD1XxvorKe15w9IXUlgpDYkLhurtp_ucmn0fxA7m_o4JYz5S1LEC-esi1OOFhODrA/exec';
+async function api(fn,...args){const r=await fetch(API_URL,{method:'POST',credentials:'omit',redirect:'follow',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,args})});
+ if(!r.ok)throw new Error('Network '+r.status);const j=await r.json();if(!j.ok)throw new Error(j.error);return j.result}
+let busyT;function busy(on){clearTimeout(busyT);if(on)busyT=setTimeout(()=>$('#busy').hidden=false,350);else $('#busy').hidden=true}
+async function call(fn,...args){busy(true);try{return await api(fn,TOKEN,...args)}catch(e){if(String(e&&e.message||e).includes('SESSION')){toast('<b>Signed out</b> Please sign in again.');whoUI();throw e}throw e}finally{busy(false)}}
+
+/* ---------- constants ---------- */
+const THEMES={bubblegum:['Bubblegum','#ffe6f0','#ff9ec7','#6b3a5e'],mint:['Mint','#d9f4e8','#7fdcb6','#2f5c4e'],lavender:['Lavender','#e9e2ff','#b7a4ff','#463b7a'],peach:['Peach','#ffe6d3','#ffb98a','#7a4a33'],sky:['Sky','#dcecff','#8fc4ff','#2e4c75']};
+const FONTS={rounded:['Rounded',"'Baloo 2',sans-serif"],hand:['Handwritten',"'Patrick Hand',cursive"],comic:['Comic',"'Comic Neue','Comic Sans MS',cursive"],classic:['Newspaper',"'Libre Franklin',Arial,sans-serif"]};
+const SIZES={s:'Small',m:'Medium',l:'Large'};
+const AVC={Ananya:'#ff7eb3',Angad:'#4d9cf0',Aarush:'#3fbf8f',Dad:'#8b73f0'};
+const avc=n=>AVC[n]||'#e0a800';
+const ROWS=[['lesson','Lesson'],['easy','Easy words'],['med','Medium words'],['hard','Hard words'],['fill','Fill in blanks'],['pick','Choose correct'],['rand','Random words']];
+const TASK={lesson:{n:0,t:'Read the lesson',s:'3 rules, read aloud'},easy:{n:10,t:'Easy words',s:'10 spoken words'},med:{n:10,t:'Medium words',s:'10 spoken words'},hard:{n:10,t:'Hard words',s:'10 spoken words'},fill:{n:10,t:'Fill in the blanks',s:'10 missing-letter words'},pick:{n:10,t:'Choose the correct spelling',s:'10 pick-one words'},rand:{n:25,t:'Random words',s:'Up to 25, any time this week'},mock:{n:50,t:'Mock bee',s:'50 official words, bee rules'},redo:{n:0,t:'Redo practice',s:'Your missed words'}};
+const RATES={s:.7,n:.9,q:1.1};
+let TOKEN=null,ST=null,META=null,CONTENT=null,BOOT=null,cur=null,selWeek=1,R=null,slides=[];
+const LV=()=>CONTENT[ST.me.level];
+
+/* ---------- medals ---------- */
+const MTYPES=[['lesson','Reader','Read the whole lesson','#9fd8ff'],['col','Full Column','Fill all 7 squares that week','#b9f0c9'],['hard','Hard Hitter','Score 90% or more on Hard words','#ffb4d0'],['redo','Clean Slate','Empty your redo list that week','#ffd96b']];
+let MEDALS=[],MD={};
+function buildMedals(){MEDALS=[];META.weekThemes.forEach((t,i)=>MTYPES.forEach(m=>MEDALS.push({id:`w${i+1}${m[0]}`,wk:i+1,name:`${t} ${m[1]}`,desc:m[2],c:m[3],lab:String(i+1)})));
+ MEDALS.push({id:'revchamp',wk:0,name:'Revision Champion',desc:'Finish every task in Weeks 13 to 20',c:'#d4c8ff',lab:'R'},{id:'beeready',wk:0,name:'Bee Ready',desc:'Score 90% or more in a 50-word Mock bee in Bee mode',c:'#ffcf9e',lab:'B'});
+ MD=Object.fromEntries(MEDALS.map(m=>[m.id,m]))}
+const medalSvg=m=>`<svg viewBox="0 0 56 56" aria-hidden="true"><path d="M17 2h9l5 17h-9zM39 2h-9l-5 17h9z" fill="var(--pop)"/><circle cx="28" cy="35" r="19" fill="${m.c}"/><circle cx="28" cy="35" r="14.5" fill="none" stroke="#0002" stroke-width="2"/><text x="28" y="41.5" text-anchor="middle" font-family="Baloo 2,Nunito,sans-serif" font-weight="800" font-size="18" fill="#47233d">${m.lab}</text></svg>`;
+
+/* ---------- speech ---------- */
+let voice=null;
+function pickVoice(){try{const v=speechSynthesis.getVoices().filter(x=>/^en/i.test(x.lang));voice=v.find(x=>/google/i.test(x.name)&&/en-(CA|US)/i.test(x.lang))||v.find(x=>/en-(CA|US|GB)/i.test(x.lang))||v[0]||null}catch(e){}}
+if(window.speechSynthesis){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
+function stopSpeech(){try{speechSynthesis.cancel()}catch(e){}}
+function say(t){try{const s=speechSynthesis;s.cancel();const u=new SpeechSynthesisUtterance(t);const st=ST?ST.me.style:null;let v=voice;if(st&&st.voice){const f=s.getVoices().find(x=>x.name===st.voice);if(f)v=f}if(v){u.voice=v;u.lang=v.lang}else u.lang='en-CA';u.rate=RATES[(st&&st.rate)||'n']||.9;s.speak(u)}catch(e){}}
+
+/* ---------- dates and weeks ---------- */
+const weekStart=i=>{const d=new Date(META.start+'T12:00:00');d.setDate(d.getDate()+(i-1)*7);return d};
+const fmtD=d=>d.toLocaleDateString('en-CA',{month:'short',day:'numeric'});
+const hasContent=(w,lv)=>w<=META.contentWeeks[lv||ST.me.level]||w>META.rulesWeeks;
+/* week object for a level: real week, or a revision week built from all content weeks */
+function weekObj(w,lvl){const L=CONTENT[lvl||ST.me.level];if(w<=L.weeks.length)return L.weeks[w-1];
+ if(w>META.rulesWeeks){const i=(w-META.rulesWeeks-1)%Math.max(1,L.weeks.length);
+  const j=(i+1)%Math.max(1,L.weeks.length);const pick=L.weeks.length?(i===j?L.weeks[i].rules:[...L.weeks[i].rules,...L.weeks[j].rules]):[];
+  return{week:w,title:'Revision week',theme:'Revision',revision:true,rules:pick}}
+ return null}
+/* map each word to its rule (for highlights and fill-in) */
+let RULEOF={};
+function indexRules(){RULEOF={};for(const lv of Object.keys(CONTENT)){RULEOF[lv]={};CONTENT[lv].weeks.forEach(w=>w.rules.forEach(r=>{const rx=new RegExp(r.hl,'i');['e','m','h'].forEach(t=>r[t].forEach(x=>{if(!RULEOF[lv][x])RULEOF[lv][x]={r,rx,week:w.week,tier:t}}))}))}}
+const ruleOf=(w,lv)=>(RULEOF[lv||ST.me.level]||{})[w];
+
+/* ---------- shell ---------- */
+function tabs(){const t=ST.me.kind==='adult'?[['parent','Parent dashboard'],['family','Family board']]:[['home','My map'],['lesson','Lesson'],['family','Family board'],['medals','Medals']];
+ $('#tabs').innerHTML=t.map(([v,l])=>`<button role="tab" data-v="${v}" aria-selected="false">${l}</button>`).join('')}
+function header(){const m=ST.me,k=ST.kid;$('#meName').textContent=m.name;const av=$('#meAv');av.textContent=m.name[0];av.style.background=avc(m.name);
+ $('#lvName').textContent=m.kind==='adult'?'Parent':m.level==='P'?'Primary list':'Junior list';
+ $('#cWeek').textContent='Week '+ST.curWeek;$('#cMastW').hidden=$('#cStrW').hidden=!k;if(k){$('#cMast').textContent=k.mastered;$('#cStreak').textContent=k.streak+(k.streak===1?' day':' days')}}
+function show(v){stopSpeech();$$('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));$$('.view').forEach(s=>s.hidden=s.id!=='v-'+v);
+ ({home,lesson,family,medals,parent})[v]?.();window.scrollTo(0,0)}
+function applyStyle(){const s=ST.me.style,r=document.documentElement;r.dataset.theme=s.theme||'bubblegum';r.dataset.font=s.font||'rounded';r.dataset.size=s.size||'m'}
+const best=(w,k)=>ST.kid?ST.kid.best[w+'-'+k]:undefined;
+const cellStyle=s=>s==null?'':`background:rgba(var(--pop-rgb),${s>=90?1:s>=75?.7:s>=50?.45:.25})`;
+
+/* ---------- home ---------- */
+function home(){const k=ST.kid,L=LV(),unl=k.unlocked;
+ if(!hasContent(selWeek)||selWeek>unl)selWeek=Math.min(unl,Math.max(1,...Array.from({length:unl},(_,i)=>i+1).filter(w=>hasContent(w))));
+ const head=`<div></div>`+Array.from({length:META.totalWeeks},(_,i)=>{const w=i+1,ok=w<=unl&&hasContent(w);return `<button class="wk ${w===selWeek?'sel':''} ${w===ST.curWeek?'now':''}" ${ok?`data-week="${w}"`:'disabled'} title="Week ${w} · starts ${fmtD(weekStart(w))}${w>META.rulesWeeks?' · revision':''}${!hasContent(w)?' · coming soon':''}">W${w}</button>`}).join('');
+ const body=ROWS.map(([key,l])=>`<div class="lab">${l}</div>`+Array.from({length:META.totalWeeks},(_,i)=>{const w=i+1,s=best(w,key),lock=w>unl||!hasContent(w);
+   return `<button class="px ${w===selWeek?'cur':''} ${lock?'lock':''} ${s>=90?'star':''}" ${s!=null?`data-s="${s}" style="${cellStyle(s)}"`:''} ${lock?'aria-disabled="true"':`data-task="${key}" data-wk="${w}"`} aria-label="Week ${w} ${l}${s!=null?', best '+s+'%':lock?(hasContent(w)?', opens later':', coming soon'):', not started'}"></button>`}).join('')).join('');
+ const wo=weekObj(selWeek);
+ const tasks=ROWS.map(([key])=>{const s=best(selWeek,key),t=TASK[key];return `<button class="task ${s!=null?'done':''}" data-task="${key}" data-wk="${selWeek}"><span class="dot" style="${cellStyle(s)}"></span><span><b>${t.t}</b><small>${key==='lesson'&&wo.revision?'Recap of earlier rules':t.s}${s!=null?' · best '+s+'%':''}</small></span><span class="go">${s!=null?'Again':'Start'}</span></button>`}).join('');
+ const redoN=k.redo.length,due=dueWords().length;
+ const mockCard=(k.mode==='bee'||ST.curWeek>META.rulesWeeks)?`<button class="task" data-task="mock" data-wk="${ST.curWeek}"><span class="dot" style="background:var(--word)"></span><span><b>Mock bee</b><small>50 official words · bee rules</small></span><span class="go">Start</span></button>`:'';
+ $('#v-home').innerHTML=`<h2>Hi ${esc(k.name)}! Ready to spell?</h2><p class="lead">Week ${selWeek}${selWeek===ST.curWeek?' (this week)':''} · ${fmtD(weekStart(selWeek))}: ${esc(wo.revision?'Revision of '+wo.rules.map(r=>r.name).join(', '):wo.rules.map(r=>r.name).join(', '))}.</p>
+ <div class="home"><div><div class="mapwrap"><div class="maphd"><h3>My spelling map</h3><span class="lead" style="margin:0">Tap a week to open it · 1–12 rules · 13–20 revision</span></div>
+ <div class="mapscroll"><div class="map">${head}${body}</div></div>
+ <div class="legend"><span><i style="background:var(--cell);box-shadow:inset 0 0 0 1.5px var(--soft)"></i>Not started</span><span><i style="${cellStyle(40)}"></i>Under 50%</span><span><i style="${cellStyle(60)}"></i>50–74%</span><span><i style="${cellStyle(80)}"></i>75–89%</span><span><i style="${cellStyle(95)}"></i>90%+ ★</span><span><i style="background:repeating-linear-gradient(45deg,var(--cell) 0 3px,var(--bg) 3px 6px)"></i>Opens later</span></div></div>
+ <div class="under">${under()}</div></div>
+ <div class="side"><h3 style="font-size:1.35em">Week ${selWeek} tasks</h3>${tasks}${mockCard}
+ <div class="card"><b class="uh">My redo list · ${redoN} word${redoN===1?'':'s'}</b><p class="lead" style="margin:0 0 8px;font-size:.9em">Missed words come back tomorrow, then after 3, 7, 14 and 30 days. ${due?`<b>${due} word${due===1?' is':'s are'} due today.</b>`:''}</p>${redoN?`<div class="wlist" style="margin-bottom:8px">${k.redo.slice(0,12).map(w=>`<span>${esc(w)}</span>`).join('')}</div><button class="btn" data-task="redo" data-wk="${selWeek}">Practise them now</button>`:''}</div></div></div>`}
+function under(){const k=ST.kid,fam=ST.family;const next=MEDALS.find(m=>!k.medals.includes(m.id));
+ return `<div class="card"><b class="uh">My medals</b><div class="medals big2">${k.medals.length?k.medals.map(id=>MD[id]?`<span title="${esc(MD[id].name)}">${medalSvg(MD[id])}</span>`:'').join(''):'<span class="lead" style="margin:0">No medals yet. Finish the lesson to earn your first!</span>'}</div><p class="lead" style="margin:6px 0 0;font-size:.9em">${k.medals.length} of 50${next?` · Next: <b>${esc(next.name)}</b>`:''}</p></div>
+ <div class="card"><b class="uh">Family this week</b>${fam.map(f=>`<div class="fline"><span class="av" style="background:${avc(f.name)};width:28px;height:28px;font-size:14px">${esc(f.name[0])}</span><span>${esc(f.name)}</span><span class="t"><i style="width:${f.squares/7*100}%"></i></span><b>${f.squares}/7</b></div>`).join('')}</div>`}
+const dueWords=()=>Object.entries(ST.kid.srs).filter(([w,s])=>s.due<=ST.today).map(([w])=>w);
+
+/* ---------- highlight helpers ---------- */
+function hl(w,info){if(!info)return esc(w);const m=w.match(info.rx);if(!m)return esc(w);
+ if(info.r.magic){const i=m.index;return esc(w.slice(0,i))+`<span class="hl">${esc(m[1])}</span>`+esc(m[2])+`<span class="hl">${esc(m[3])}</span>`}
+ return esc(w.slice(0,m.index))+`<span class="hl">${esc(m[0])}</span>`+esc(w.slice(m.index+m[0].length))}
+const ruleInfo=r=>({r,rx:new RegExp(r.hl,'i')});
+
+/* ---------- lesson ---------- */
+function lesson(){const wo=weekObj(selWeek),L=ST.me.level,lvl=LV();slides=[];const nm=MD['w'+selWeek+'lesson'];
+ if(wo.revision){
+  slides.push({tag:`Week ${selWeek} · revision`,h:'Revision week',body:`<p class="story">This week we go back over rules you already know. Read each key line out loud, then tap the words to hear them again.</p>`,read:'Revision week. This week we go back over rules you already know.'});
+  wo.rules.forEach(r=>{const ri=ruleInfo(r),ws=[...r.m.slice(0,4),...r.h.slice(0,4)];slides.push({tag:'Remember',h:r.name,auto:true,body:`<p class="key">${esc(r.key)}</p><div class="exs">${ws.map(w=>`<button class="ex" data-hear="${esc(w)}"><span>${hl(w,ri)}</span>${spk}</button>`).join('')}</div>`,read:r.name+'. '+r.key})});
+ }else{
+  slides.push({tag:`Week ${selWeek}`,h:`Three rules this week`,body:`<p class="story">This week you'll learn three spelling secrets: ${wo.rules.map((r,i)=>`<b>${i+1}. ${esc(r.name)}</b>`).join(', ')}. Tap any word to hear it, and tap the speaker to hear the whole slide.</p>`,read:`Week ${selWeek}. This week you will learn three spelling secrets: `+wo.rules.map(r=>r.name).join(', ')});
+  wo.rules.forEach((r,i)=>{const ri=ruleInfo(r),labels=['Warm-up','Getting harder','Bee words'],g=[r.e,r.m,r.h],n=g.flat().length;
+   const pairs=r.pairs.map(([a,b])=>a.length<=3&&b.startsWith(a)?`${esc(a)} → ${hl(b,ri)}`:(new RegExp(r.hl,'i').test(a)&&a.length>3)?`${hl(a,ri)} &nbsp; ${hl(b,ri)}`:hl(b,ri)).join(' &nbsp;·&nbsp; ');
+   slides.push({tag:`Rule ${i+1} of 3`,h:r.name,auto:true,body:`<p class="key">${esc(r.key)}</p><p class="story">${esc(r.story)}</p><div class="big">${pairs}</div><p style="color:var(--muted)">Pattern: <b>${esc(r.pattern)}</b></p>`,read:r.name+'. '+r.key+' '+r.story});
+   slides.push({tag:`Rule ${i+1} · ${n} words to learn`,h:'Listen and look',body:g.map((ws,k)=>`<div class="exgroup"><b>${labels[k]}</b><div class="exs">${ws.map(w=>`<button class="ex" data-hear="${esc(w)}"><span>${hl(w,ri)}</span>${spk}</button>`).join('')}</div></div>`).join('')+`<p style="color:var(--muted);font-size:1em">These words come back in your quizzes, starting easy and getting harder.</p>`,read:'Listen and look. '+g.map((ws,k)=>labels[k]+': '+ws.join(', ')).join('. ')});
+   slides.push({tag:`Rule ${i+1} · tricky words`,h:'Watch out!',body:`<div class="trap"><p style="font-size:1.15em;margin:0 0 10px">${esc(r.trapNote)}</p><div class="exs">${r.traps.map(t=>`<button class="ex" data-hear="${esc(t)}">${esc(t)}${spk}</button>`).join('')}</div></div>`,read:'Watch out! '+r.trapNote+' '+r.traps.join(', ')});
+  });
+ }
+ slides.push({tag:'All done',h:'Lesson finished!',body:`<p class="story">Great listening!${nm?` You earn the <b>${esc(nm.name)}</b> medal.`:''} Next up: <b>Easy words</b>. You'll hear each word and type it, capitals and all.</p><div class="row"><button class="btn pop" data-task="easy" data-wk="${selWeek}">Start easy words</button></div>`,read:'Great listening! Lesson finished. Next up, easy words.',end:true});
+ $('#v-lesson').innerHTML=`<h2>Week ${selWeek} lesson</h2><p class="lead">${L==='P'?'Primary':'Junior'} words · ${slides.length} slides${selWeek!==ST.curWeek?` · <button class="btn" data-week-go="${ST.curWeek}" style="min-height:32px;padding:2px 10px">Go to this week</button>`:''}</p>
+ <div class="deck" id="deck">${slides.map((s,i)=>`<article class="slide" data-i="${i}"><div class="row" style="justify-content:space-between"><span class="tag">${esc(s.tag)}</span><button class="icon" data-read="${i}" aria-label="Read this slide aloud">${spk}</button></div><h3>${esc(s.h)}</h3>${s.body}</article>`).join('')}</div>
+ <div class="deckbar"><button class="btn" id="prevS">← Back</button><div class="pips" id="pips">${slides.map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div><button class="btn pop" id="nextS">Next →</button></div>`;
+ const deck=$('#deck');let idx=0,shown=0,at,saved=false;
+ const arrive=i=>{if(i===shown)return;shown=i;stopSpeech();clearTimeout(at);if(slides[i].auto)at=setTimeout(()=>{if(shown===i)say(slides[i].read)},450);
+  if(slides[i].end&&!saved){saved=true;saveResults({week:selWeek,task:'lesson',results:[]},true)}};
+ const go=i=>{idx=Math.max(0,Math.min(slides.length-1,i));arrive(idx);deck.children[idx].scrollIntoView({behavior:'smooth',block:'nearest',inline:'start'})};
+ deck.addEventListener('scroll',()=>{const i=Math.round(deck.scrollLeft/(deck.clientWidth+16));idx=i;arrive(i);$$('#pips i').forEach((p,j)=>p.classList.toggle('on',j===i))},{passive:true});
+ $('#prevS').onclick=()=>go(idx-1);$('#nextS').onclick=()=>go(idx+1);
+ deck.onkeydown=e=>{if(e.key==='ArrowRight')go(idx+1);if(e.key==='ArrowLeft')go(idx-1)};deck.tabIndex=0}
+
+/* ---------- building rounds ---------- */
+const W=w=>LV().words[w];
+function weekPool(w,tiers){const wo=weekObj(w);let out=[];wo.rules.forEach(r=>tiers.forEach(t=>out.push(...r[t].map(x=>({w:x,tier:t})))));
+ if(wo.revision){const off=LV().official.filter(x=>!ruleOf(x));out=out.concat(shuffle(off).slice(0,12).map(x=>({w:x,tier:'h'})))}
+ return out.filter(x=>W(x.w))}
+function prioritise(list){const s=ST.kid.srs,t=ST.today;const score=x=>{const r=s[x.w];if(!r)return 1;if(r.due<=t)return 0;if(r.box<3)return 2;return 3};
+ return shuffle(list.slice()).sort((a,b)=>score(a)-score(b))}
+const ORD={e:0,m:1,h:2};
+function buildItems(kind,week,list){
+ if(list)return list.map(w=>({w,t:'spell'}));
+ if(kind==='easy'||kind==='med'||kind==='hard'){const t={easy:'e',med:'m',hard:'h'}[kind];return shuffle(prioritise(weekPool(week,[t])).slice(0,10)).map(x=>({w:x.w,t:'spell'}))}
+ if(kind==='fill'||kind==='pick'){const p=prioritise(weekPool(week,['e','m','h'])).filter(x=>kind==='pick'||ruleOf(x.w));const pick=[...p.filter(x=>x.tier==='e').slice(0,3),...p.filter(x=>x.tier==='m').slice(0,3),...p.filter(x=>x.tier==='h').slice(0,4)];
+  return pick.sort((a,b)=>ORD[a.tier]-ORD[b.tier]).map(x=>({w:x.w,t:kind}))}
+ if(kind==='rand'){const s=ST.kid.srs,t=ST.today,seen=new Set();const add=(arr,out)=>{for(const w of arr){if(out.length>=R0.n)break;if(!seen.has(w)&&W(w)){seen.add(w);out.push(w)}}};
+  const out=[];add(shuffle(Object.keys(s).filter(w=>s[w].due<=t)),out);add(shuffle(ST.kid.redo.slice()),out);add(shuffle(weekPool(week,['e','m','h']).map(x=>x.w)),out);
+  for(let w=week-1;w>=1&&out.length<R0.n;w--)if(hasContent(w)&&w<=META.contentWeeks[ST.me.level])add(shuffle(weekPool(w,['m','h']).map(x=>x.w)),out);
+  add(shuffle(LV().official.filter(w=>!s[w])),out);
+  return out.map((w,i)=>({w,t:i%4===2&&ruleOf(w)?'fill':i%4===3?'pick':'spell'}))}
+ if(kind==='mock'){return shuffle(LV().official.slice()).slice(0,50).map(w=>({w,t:'spell'}))}
+ return []}
+let R0={n:25};
+function startRound(kind,week,list){
+ if(kind==='rand'&&!list){chooseCount(week);return}
+ const items=buildItems(kind,week,list);if(!items.length){toast('<b>No words here yet.</b>');return}
+ R={kind:list?'redo':kind,week,items,i:0,right:0,results:[],answered:false,bee:ST.kid.mode==='bee'||kind==='mock'};
+ $$('.view').forEach(s=>s.hidden=s.id!=='v-round');$$('#tabs button').forEach(b=>b.setAttribute('aria-selected','false'));drawQ()}
+function chooseCount(week){$$('.view').forEach(s=>s.hidden=s.id!=='v-round');$$('#tabs button').forEach(b=>b.setAttribute('aria-selected','false'));
+ $('#v-round').innerHTML=`<div class="round"><h2 style="font-size:1.8em">Random words</h2><p class="lead">Words due for review, your redo list, this week and earlier weeks, all mixed up. How many?</p><div class="row">${[10,15,25].map(n=>`<button class="btn pop" data-n="${n}" style="min-width:110px;font-size:1.3em">${n} words</button>`).join('')}<button class="btn" id="quit">Back</button></div></div>`;
+ $('#quit').onclick=()=>show('home');$$('[data-n]').forEach(b=>b.onclick=()=>{R0.n=+b.dataset.n;const items=buildItems('rand',week);R={kind:'rand',week,items,i:0,right:0,results:[],answered:false,bee:ST.kid.mode==='bee'};drawQ()})}
+
+/* ---------- distractors and blanks ---------- */
+const SUBS=[['ai','ay'],['ay','ai'],['ea','ee'],['ee','ea'],['oa','o'],['oo','u'],['ie','ei'],['ei','ie'],['ou','ow'],['ow','ou'],['ough','uff'],['au','aw'],['aw','au'],['oi','oy'],['oy','oi'],['er','ir'],['ir','ur'],['ur','er'],['ck','k'],['ke$','ck'],['k$','ck'],['tch','ch'],['dge','ge'],['ge$','dge'],['^kn','n'],['^wr','r'],['mb$','m'],['bt','t'],['gn','n'],['ce','se'],['ci','si'],['ge','je'],['ph','f'],['gh',''],['ch','sh'],['ous$','us'],['e$',''],['ate$','ait'],['tion','shun']];
+function misspell(w){const out=new Set();for(const[a,b]of SUBS){const re=new RegExp(a);if(re.test(w)){const m=w.replace(re,b);if(m!==w&&m.length>1)out.add(m)}}
+ const m=w.match(/([aeiou])([^aeiou])e$/);if(m)out.add(w.slice(0,m.index)+m[1]+m[2]+m[2]+'e');
+ out.add(w.replace(/(?<=[aeiou])([bcdfglmnprst])(?=[aeiou])/,'$1$1'));
+ out.add(w.replace(/([bcdfglmnprst])\1/,'$1'));
+ out.add(w.replace(/[aeiou](?=[^aeiou]*$)/,v=>({a:'e',e:'i',i:'e',o:'u',u:'o'})[v]));
+ out.add(w.replace(/[aeiou]/,v=>({a:'u',e:'a',i:'y',o:'a',u:'a'})[v]));
+ const alts=new Set([w,...(W(w)?.alt||[])]);return shuffle([...out].filter(x=>!alts.has(x)&&x)).slice(0,3)}
+function blanks(w){const info=ruleOf(w);if(!info)return null;const m=w.match(info.rx);if(!m)return null;
+ if(info.r.magic){const i=m.index;const pos=[i,i+m[1].length+m[2].length];return{pos,miss:pos.map(k=>w[k]).join('')}}
+ const pos=[...Array(m[0].length)].map((_,k)=>m.index+k);return{pos,miss:m[0]}}
+const norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[\s'’\-.]/g,'');
+
+/* ---------- question card ---------- */
+function drawQ(){const it=R.items[R.i],w=it.w,d=W(w),tt=TASK[R.kind];R.answered=false;let t=it.t;
+ if(t==='fill'&&!blanks(w))t='pick';R.t=t;const ri=ruleOf(w);
+ let q='';
+ if(t==='spell'){
+  const homo=d.hom&&d.hom.length;
+  const helps=R.bee?`<button class="btn" data-h="rep">Repeat</button>`:`<button class="btn" data-h="rep">Repeat</button><button class="btn" data-h="pos">Part of speech</button><button class="btn" data-h="def">Meaning</button><button class="btn" data-h="pn">Proper noun?</button><button class="btn" data-h="sent">Use in a sentence</button>${d.origin?'<button class="btn" data-h="orig">Origin</button>':''}`;
+  q=`<button class="speak" id="spk" aria-label="Hear the word">${spk}</button><div class="helps">${helps}</div><div class="info" id="info">${R.bee?(homo?`<span><b>This word sounds like another word.</b> ${esc(d.def)}</span>`:'<i>Bee mode: you can ask for a repeat only.</i>'):(homo?`<span><b>Sounds like another word!</b> Meaning: ${esc(d.def)}</span>`:'<i>Tap a button for a clue.</i>')}</div>
+   <form class="answer" id="ansF"><input id="ans" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Type the spelling"><button class="btn pop" type="submit">Check</button></form><p class="err" id="aerr"></p><div id="fb" style="width:100%;display:grid;justify-items:center"></div>`;
+ }else if(t==='fill'){const b=blanks(w);R.b=b;
+  q=`<button class="speak sm" id="spk" aria-label="Hear the word">${spk}</button><div class="blanks" aria-label="Word with missing letters">${[...w].map((c,k)=>b.pos.includes(k)?'<span class="b">&nbsp;</span>':`<span>${esc(c)}</span>`).join('')}</div><div class="info"><span>${esc(d.def)}</span></div>
+   <form class="answer" id="ansF"><input id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="6" aria-label="Type the missing letters" placeholder="missing letters"><button class="btn pop" type="submit">Check</button></form><p class="err" id="aerr"></p><div id="fb" style="width:100%;display:grid;justify-items:center"></div>`;
+ }else{const opts=shuffle([w,...misspell(w)]);R.opts=opts;
+  q=`<button class="speak sm" id="spk" aria-label="Hear the word">${spk}</button><div class="info"><span>${esc(d.def)}</span></div><div class="opts" id="opts">${opts.map(o=>`<button data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div><div id="fb" style="width:100%;display:grid;justify-items:center"></div>`}
+ $('#v-round').innerHTML=`<div class="round"><div class="rhd"><div><h2 style="font-size:1.7em">Week ${R.week} · ${esc(tt.t)}</h2><span class="lead">Word ${R.i+1} of ${R.items.length} · ${R.right} right</span></div><div class="row"><span class="mode">${R.bee?'Bee mode':'Practice mode'}</span><button class="btn" id="quit">Stop</button></div></div>
+ <div class="prog"><i style="width:${R.i/R.items.length*100}%"></i></div><div class="qcard">${q}</div></div>`;
+ const speakWord=()=>say(d.hom&&d.hom.length&&R.bee?`${w}. ${d.def}`:w);
+ $('#spk').onclick=speakWord;setTimeout(speakWord,250);
+ const inp=$('#ans');if(inp){inp.focus();inp.oninput=()=>$('#aerr').textContent=''}
+ $('#quit').onclick=e=>{stopSpeech();const b=e.currentTarget;if(R.results.length&&!b.dataset.armed){b.dataset.armed=1;b.textContent='Tap again to stop';return}if(R.results.length)finishRound();else{R=null;show('home')}};
+ $$('[data-h]').forEach(b=>b.onclick=()=>{const h=b.dataset.h,info=$('#info');
+  if(h==='rep'){speakWord();inp&&inp.focus();return}
+  if(h==='pos'){info.innerHTML=`<span><b>Part of speech:</b> ${esc(d.pos)}</span>`;say(d.pos)}
+  if(h==='def'){info.innerHTML=`<span><b>Meaning:</b> ${esc(d.def)}</span>`;say(d.def)}
+  if(h==='pn'){info.innerHTML=`<span><b>Proper noun?</b> ${d.pn?'Yes. It starts with a capital letter.':'No. All small letters.'}</span>`;say(d.pn?'Yes, it is a proper noun.':'No, it is not a proper noun.')}
+  if(h==='sent'){const s=(d.sent||'').replace(new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'ig'),'_____');info.innerHTML=`<span><b>Sentence:</b> <i>${esc(s||'No sentence for this word.')}</i></span>`;if(d.sent)say(d.sent)}
+  if(h==='orig'){info.innerHTML=`<span><b>Origin:</b> ${esc(d.origin)}</span>`;say(d.origin)}
+  inp&&inp.focus()});
+ const f=$('#ansF');if(f)f.onsubmit=e=>{e.preventDefault();if(R.answered){next();return}const v=inp.value.trim();if(!v){$('#aerr').textContent=t==='fill'?'Type the missing letters first.':'Type your spelling first.';return}
+  if(t==='spell'){const ok=[w,...(d.alt||[])].some(x=>norm(x)===norm(v));grade(ok,v)}else grade(v.toLowerCase()===R.b.miss.toLowerCase(),v)};
+ const o=$('#opts');if(o)o.onclick=e=>{const b=e.target.closest('[data-o]');if(!b||R.answered)return;const ok=b.dataset.o===w;$$('#opts button').forEach(x=>{if(x.dataset.o===w)x.classList.add('ok');else if(x===b)x.classList.add('no')});grade(ok,b.dataset.o)}}
+function diff(a,b){let s='';for(let i=0;i<Math.max(a.length,b.length);i++){const c=a[i]||'';s+=c===b[i]?esc(c):`<span class="x">${esc(c||'·')}</span>`}return s}
+function grade(ok,v){const it=R.items[R.i],w=it.w,ri=ruleOf(w);R.answered=true;if(ok)R.right++;R.results.push({w,ok,typed:v,qtype:R.t});
+ const caps=!ok&&R.t==='spell'&&v.toLowerCase()===w.toLowerCase();
+ $('#fb').innerHTML=`<div class="fb ${ok?'ok':'no'}"><b>${ok?['Brilliant!','Spot on!','You got it!','Super speller!'][R.i%4]:'Not quite.'}</b>
+  ${!ok&&R.t!=='pick'?`<div>You wrote: <span class="diff">${diff(v,R.t==='fill'?R.b.miss:w)}</span>${caps?' · check the capital letter!':''}</div>`:''}
+  <div>The word is <span class="diff">${hl(w,ri)}</span>${ri?' · '+esc(ri.r.name):''}</div>${ok?'':'<div style="color:var(--muted);font-size:.9em">It goes on your redo list and comes back tomorrow.</div>'}
+  <div class="row" style="margin-top:8px"><button class="btn pop" id="nx">${R.i+1<R.items.length?'Next word':'See my score'}</button></div></div>`;
+ $('#nx').onclick=next;$('#nx').focus();if(ok)say(w);const inp=$('#ans');if(inp)inp.readOnly=true}
+function next(){R.i++;if(R.i<R.items.length){drawQ();return}finishRound()}
+async function finishRound(){stopSpeech();const n=R.results.length,pct=n?Math.round(R.right/n*100):0,missed=R.results.filter(r=>!r.ok).map(r=>r.w);
+ $('#dScore').textContent=pct+'%';$('#dSub').textContent=`${R.right} of ${n} right · ${TASK[R.kind].t}`;$('#dErr').textContent='';$('#dMedal').innerHTML='<p class="lead" style="margin:0">Saving…</p>';
+ $('#dMiss').innerHTML=missed.length?`<b style="font-family:var(--fh)">Words to practise</b><div class="wlist" style="margin-top:6px">${missed.map(w=>`<span>${esc(w)}</span>`).join('')}</div>`:'<p class="lead" style="margin:0;text-align:center">No misses. Amazing!</p>';
+ $('#dAgain').hidden=!missed.length;$('#doneOv').hidden=false;if(pct>=80)confetti();
+ R.missed=missed;
+ await saveResults({week:R.week,task:R.kind,mode:R.bee?'bee':'practice',results:R.results},false)}
+async function saveResults(p,quiet){
+ const payload={week:p.week,task:p.task,mode:p.mode||ST.kid.mode,results:p.results};
+ for(let attempt=0;attempt<3;attempt++){try{const r=await api('saveRound',TOKEN,payload);ST=r.state;header();
+   const got=(r.medals||[]).map(id=>MD[id]).filter(Boolean);
+   if(quiet){if(got.length){toast(`<b>New medal!</b> ${esc(got.map(m=>m.name).join(', '))}`);confetti()}}
+   else $('#dMedal').innerHTML=got.map(m=>`<div class="badge" style="margin-top:8px">${medalSvg(m)}<div><h3>New medal: ${esc(m.name)}</h3><p>${esc(m.desc)}</p></div></div>`).join('');
+   if(got.length&&!quiet)confetti();return true}
+  catch(e){if(String(e&&e.message||e).includes('SESSION')){whoUI();return false}await new Promise(r=>setTimeout(r,1500))}}
+ if(!quiet){$('#dMedal').innerHTML='';$('#dErr').textContent='Could not save this round. Check the internet connection, then press Back to my map to try again.'}
+ PENDING.push(payload);return false}
+const PENDING=[];
+async function flushPending(){while(PENDING.length){try{const r=await api('saveRound',TOKEN,PENDING[0]);ST=r.state;PENDING.shift()}catch(e){break}}}
+
+/* ---------- family ---------- */
+let famSort='effort';
+function family(){const kids=ST.family;const eff=p=>p.squares*10+p.streak*5+p.medals.length*8;
+ const sorted=kids.slice().sort((a,b)=>famSort==='effort'?eff(b)-eff(a):famSort==='acc'?b.acc-a.acc:b.medals.length-a.medals.length);
+ $('#v-family').innerHTML=`<h2>Family board</h2><p class="lead">Everyone is on their own list, so the board compares effort, accuracy and medals, not raw points. Squares are for this week (Week ${ST.curWeek}).</p>
+ <div class="row" style="margin-bottom:14px"><div class="seg" id="famSeg">${[['effort','Effort'],['acc','Accuracy'],['medals','Medals']].map(([k,l])=>`<button data-k="${k}" aria-pressed="${famSort===k}">${l}</button>`).join('')}</div></div>
+ <div class="cards">${sorted.map((p,i)=>`<div class="fam"><div class="hd"><span class="av" style="background:${avc(p.name)}">${esc(p.name[0])}</span><div><h3>${i===0&&eff(p)>0?'🏆 ':''}${esc(p.name)}</h3><span class="lead" style="margin:0;font-size:.9em">${p.level==='P'?'Primary':'Junior'} list · ${p.streak}-day streak</span></div></div>
+  <div class="stats"><div class="stat"><small>Squares this week</small><b>${p.squares} / 7</b></div><div class="stat"><small>Accuracy</small><b>${p.acc}%</b></div><div class="stat"><small>Words mastered</small><b>${p.mastered}</b></div><div class="stat"><small>Medals</small><b>${p.medals.length} / 50</b></div></div>
+  <div class="mini">${p.prog.map(s=>`<i style="${cellStyle(s)}"></i>`).join('')}</div>
+  <div class="medals">${p.medals.map(id=>MD[id]?medalSvg(MD[id]):'').join('')}</div></div>`).join('')}</div>`;
+ $('#famSeg').onclick=e=>{const b=e.target.closest('[data-k]');if(b){famSort=b.dataset.k;family()}}}
+
+/* ---------- medals ---------- */
+function medals(){const k=ST.kid,has=id=>k.medals.includes(id);
+ const wk=META.weekThemes.map((t,i)=>`<div class="mweek"><div class="mwh"><b>Week ${i+1}</b><span>${esc(t)}</span></div><div class="mrow">${MTYPES.map(m=>{const md=MD[`w${i+1}${m[0]}`];return `<div class="mb ${has(md.id)?'':'off'}" title="${esc(md.name)}: ${esc(md.desc)}">${medalSvg(md)}<small>${esc(m[1])}</small></div>`}).join('')}</div></div>`).join('');
+ const fin=MEDALS.filter(m=>!m.wk).map(m=>`<div class="badge ${has(m.id)?'':'off'}">${medalSvg(m)}<div><h3>${esc(m.name)}</h3><p>${esc(m.desc)}</p></div></div>`).join('');
+ $('#v-medals').innerHTML=`<h2>My medals</h2><p class="lead">${k.medals.length} of 50 earned. Each rules week has 4 medals to collect, plus 2 big ones at the end.</p>
+ <div class="cards" style="margin-bottom:12px">${MTYPES.map(m=>`<div class="badge">${medalSvg({c:m[3],lab:'★'})}<div><h3>${esc(m[1])}</h3><p>${esc(m[2])}</p></div></div>`).join('')}</div>
+ <div class="mgrid">${wk}</div><h3 style="font-size:1.4em;margin:20px 0 10px">The big two</h3><div class="cards">${fin}</div>`}
+
+/* ---------- parent ---------- */
+let pWeek=null;
+function parent(){const P=ST.parent,kids=P.kids;if(pWeek==null)pWeek=Math.min(ST.curWeek,Math.max(META.contentWeeks.P,META.contentWeeks.J));
+ const ruleAcc=k=>{const wo=weekObj(pWeek,k.level);if(!wo)return[];return wo.rules.map(r=>{const ws=new Set([...r.e,...r.m,...r.h]);const a=P.answers.filter(x=>x.kid===k.name&&ws.has(x.word));return{name:r.name,n:a.length,pct:a.length?Math.round(100*a.filter(x=>x.ok).length/a.length):null}})};
+ const challenge=k=>{const wo=weekObj(pWeek,k.level);if(!wo||wo.revision)return[];const used=new Set(wo.rules.flatMap(r=>[...r.e,...r.m,...r.h]));const lv=CONTENT[k.level];
+  return lv.official.filter(w=>!used.has(w)&&!(RULEOF[k.level]||{})[w]&&wo.rules.some(r=>new RegExp(r.hl,'i').test(w))).slice(0,14)};
+ $('#v-parent').innerHTML=`<h2>Parent dashboard</h2><p class="lead">Today is Week ${ST.curWeek} (${fmtD(weekStart(ST.curWeek))} to ${fmtD(new Date(weekStart(ST.curWeek).getTime()+6*864e5))}). Lessons are ready for Weeks 1 to ${Math.min(META.contentWeeks.P,META.contentWeeks.J)}; revision weeks 13 to 20 build themselves.</p>
+ <div class="scroll"><table><thead><tr><th>Kid</th><th>List</th><th>This week</th><th>Accuracy</th><th>Mastered</th><th>Redo</th><th>Streak</th><th>Medals</th><th>Mode</th><th>Weeks open</th></tr></thead><tbody>
+ ${kids.map(k=>`<tr><td><b>${esc(k.name)}</b></td><td>${k.level==='P'?'Primary':'Junior'}</td><td><div class="mini" style="grid-template-columns:repeat(7,16px)">${ROWS.map(([t])=>`<i style="${cellStyle(k.best[ST.curWeek+'-'+t])}"></i>`).join('')}</div></td><td class="num">${k.acc}%</td><td class="num">${k.mastered}</td><td class="num">${k.redo.length}</td><td class="num">${k.streak}</td><td class="num">${k.medals.length}</td>
+ <td><select data-mode="${esc(k.name)}" aria-label="Mode for ${esc(k.name)}"><option value="practice" ${k.mode!=='bee'?'selected':''}>Practice</option><option value="bee" ${k.mode==='bee'?'selected':''}>Bee mode</option></select></td>
+ <td class="num">Up to W${k.unlocked} <button class="btn" data-unlock="${esc(k.name)}" style="min-height:34px;padding:2px 10px" title="Open the next week early">+1</button></td></tr>`).join('')}</tbody></table></div>
+ <div class="row" style="margin-top:14px"><span style="font-weight:800">Show details for week</span><div class="seg" id="pwSeg">${Array.from({length:Math.max(META.contentWeeks.P,META.contentWeeks.J)},(_,i)=>`<button data-pw="${i+1}" aria-pressed="${pWeek===i+1}">W${i+1}</button>`).join('')}</div></div>
+ <div class="pgrid">
+  <div class="card"><h3 style="font-size:1.3em;margin-bottom:6px">Accuracy by rule · Week ${pWeek}</h3>${kids.map(k=>`<p style="margin:10px 0 4px;font-weight:800">${esc(k.name)}</p><div class="bars">${ruleAcc(k).map(r=>`<div class="bar"><span>${esc(r.name)}</span><span class="t"><i style="width:${r.pct||0}%"></i></span><span class="v">${r.pct==null?'–':r.pct+'%'}</span></div>`).join('')}</div>`).join('')}</div>
+  <div class="card"><h3 style="font-size:1.3em;margin-bottom:6px">Redo lists</h3>${kids.map(k=>`<p style="margin:10px 0 4px;font-weight:800">${esc(k.name)} · ${k.redo.length}</p><div class="wlist">${k.redo.length?k.redo.slice(0,40).map(w=>`<span>${esc(w)}</span>`).join(''):'<i>Empty</i>'}</div>`).join('')}
+   <h3 style="font-size:1.3em;margin:18px 0 4px">Challenge words · Week ${pWeek}</h3><p class="lead" style="margin:0 0 6px;font-size:.9em">More official words with this week's letter patterns, for extra oral practice. Some may break the rule, which makes them good trap words. Parent only.</p>
+   ${['P','J'].map(l=>{const k=kids.find(x=>x.level===l);if(!k)return'';const c=challenge(k);return `<p style="margin:8px 0 4px;font-weight:800">${l==='P'?'Primary':'Junior'}</p><div class="wlist">${c.length?c.map(w=>`<span>${esc(w)}</span>`).join(''):'<i>None left</i>'}</div>`}).join('')}</div>
+  <div class="card"><h3 style="font-size:1.3em;margin-bottom:10px">Passwords</h3>
+   ${kids.map(k=>`<form class="row pwf" data-kid="${esc(k.name)}" style="margin-bottom:8px"><label style="min-width:5em;font-weight:800" for="pw-${esc(k.name)}">${esc(k.name)}</label><input id="pw-${esc(k.name)}" type="text" autocomplete="off" placeholder="New password" style="flex:1;min-width:8em"><button class="btn" type="submit">Set</button></form>`).join('')}
+   <form class="row pwf" data-kid="Dad" style="margin-bottom:8px"><label style="min-width:5em;font-weight:800" for="pw-Dad">Dad</label><input id="pw-Dad" type="password" autocomplete="new-password" placeholder="New master password" style="flex:1;min-width:8em"><button class="btn" type="submit">Set</button></form>
+   <h3 style="font-size:1.3em;margin:18px 0 6px">Add a word list</h3><p class="lead" style="margin:0 0 6px;font-size:.9em">Upload a PDF. It is saved in your Drive folder under "Word list uploads". Then tell Claude in the chat, and the words will be added with meanings and sentences.</p>
+   <div class="row"><input type="file" id="upF" accept=".pdf,.txt,.doc,.docx" aria-label="Word list file"><button class="btn pop" id="upB">Upload</button></div>
+   <h3 style="font-size:1.3em;margin:18px 0 6px">Start a kid over</h3><div class="row">${kids.map(k=>`<button class="btn" data-reset="${esc(k.name)}">${esc(k.name)}</button>`).join('')}</div><p class="lead" style="margin:6px 0 0;font-size:.9em">Erases that kid's scores, medals and redo list. Tap twice to confirm.</p></div>
+ </div>`;
+ $('#pwSeg').onclick=e=>{const b=e.target.closest('[data-pw]');if(b){pWeek=+b.dataset.pw;parent()}};
+ $$('[data-mode]').forEach(s=>s.onchange=async()=>{await call('setMode',s.dataset.mode,s.value);await refresh();toast(`<b>Saved</b> ${esc(s.dataset.mode)} is now in ${s.value==='bee'?'Bee mode':'Practice mode'}.`)});
+ $$('[data-unlock]').forEach(b=>b.onclick=async()=>{const k=kids.find(x=>x.name===b.dataset.unlock);await call('setExtraWeeks',k.name,k.unlocked-ST.curWeek+1);await refresh();toast(`<b>Opened</b> Week ${k.unlocked+1} for ${esc(k.name)}.`)});
+ $$('.pwf').forEach(f=>f.onsubmit=async e=>{e.preventDefault();const v=f.querySelector('input').value.trim();if(!v){toast('<b>Type a password first.</b>');return}const r=await call('setPassword',f.dataset.kid,v);if(r.error)toast('<b>Not saved</b> '+esc(r.error));else{toast(`<b>Saved</b> New password for ${esc(f.dataset.kid)}.`);f.querySelector('input').value=''}});
+ $$('[data-reset]').forEach(b=>b.onclick=async()=>{if(!b.dataset.armed){b.dataset.armed=1;b.textContent='Tap again to erase';return}await call('resetKid',b.dataset.reset);await refresh();toast(`<b>Done</b> ${esc(b.dataset.reset)} starts fresh.`)});
+ $('#upB').onclick=async()=>{const f=$('#upF').files[0];if(!f){toast('<b>Choose a file first.</b>');return}if(f.size>15e6){toast('<b>Too big</b> Please use a file under 15 MB.');return}
+  const b64=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(f)});
+  const r=await call('uploadWordList',f.name,b64,f.type);toast(`<b>Uploaded</b> ${esc(r.name)} is in your Drive. Tell Claude in the chat.`)}}
+async function refresh(){ST=await call('getState');header();const v=$$('#tabs button').find(b=>b.getAttribute('aria-selected')==='true');if(v)show(v.dataset.v)}
+
+/* ---------- style ---------- */
+function styleUI(){const s=ST.me.style;
+ $('#swTheme').innerHTML=Object.entries(THEMES).map(([k,v])=>`<button data-th="${k}" aria-pressed="${s.theme===k}" style="background:${v[1]}"><span class="dots"><i style="background:${v[2]}"></i><i style="background:${v[3]}"></i><i style="background:#fff0b3"></i></span>${v[0]}</button>`).join('');
+ $('#swFont').innerHTML=Object.entries(FONTS).map(([k,v])=>`<button data-fo="${k}" aria-pressed="${s.font===k}" style="background:var(--panel)"><span style="font-family:${v[1]};font-size:26px;line-height:1">Aa Bb</span>${v[0]}</button>`).join('');
+ $('#swSize').innerHTML=Object.entries(SIZES).map(([k,v],i)=>`<button data-sz="${k}" aria-pressed="${s.size===k}" style="background:var(--panel)"><span style="font-size:${[18,24,32][i]}px;font-family:var(--fh)">A</span>${v}</button>`).join('');
+ $('#swRate').innerHTML=[['s','Slow','🐢'],['n','Normal','🙂'],['q','Quick','🐇']].map(([k,v,e])=>`<button data-rt="${k}" aria-pressed="${(s.rate||'n')===k}" style="background:var(--panel)"><span style="font-size:24px">${e}</span>${v}</button>`).join('');
+ let vs=[];try{vs=speechSynthesis.getVoices().filter(x=>/^en/i.test(x.lang))}catch(e){}
+ $('#voiceSel').innerHTML=`<option value="">Best available</option>`+vs.map(v=>`<option value="${esc(v.name)}" ${s.voice===v.name?'selected':''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('')}
+
+/* ---------- login ---------- */
+let pending=null;
+async function boot(){try{BOOT=await api('getBoot');whoUI()}catch(e){$('#whoLead').textContent='Could not reach the app. Check the internet connection and reload.'}}
+function whoUI(){stopSpeech();TOKEN=null;$('#loginF').hidden=true;pending=null;$('#hdr').hidden=true;$$('.view').forEach(s=>s.hidden=true);
+ $('#whoLead').textContent=BOOT.setupNeeded?'First time here? Dad, tap your picture to create the master password.':'Tap your picture, then type your password.';
+ $('#whoList').innerHTML=BOOT.players.map((p,i)=>`<button data-pl="${i}" aria-pressed="false"><span class="av" style="background:${avc(p.name)}">${esc(p.name[0])}</span>${esc(p.name)}<small>${p.kind==='adult'?'Parent':p.level==='P'?'Primary list':'Junior list'}</small></button>`).join('');$('#whoOv').hidden=false}
+$('#whoList').onclick=e=>{const b=e.target.closest('[data-pl]');if(!b)return;pending=BOOT.players[+b.dataset.pl];$$('#whoList button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+ const create=pending.kind==='adult'&&!pending.hasPw;$('#pwLbl').textContent=create?'Create a master password (4+ characters)':pending.kind==='adult'?'Master password':`${pending.name}'s password`;
+ $('#pw').value='';$('#pwErr').textContent=!pending.hasPw&&pending.kind!=='adult'?'Dad needs to set your password first.':'';$('#loginF').hidden=false;$('#pw').focus()};
+$('#loginF').onsubmit=async e=>{e.preventDefault();const v=$('#pw').value;if(!v){$('#pwErr').textContent='Type your password first.';return}
+ $('#pwGo').disabled=true;$('#pwErr').textContent='';busy(true);
+ try{const r=await api('login',pending.name,v);if(r.error){$('#pwErr').textContent=r.error;return}
+  TOKEN=r.token;ST=r.state;META=r.meta;CONTENT=r.content;buildMedals();indexRules();BOOT.players.forEach(p=>{if(p.name===pending.name)p.hasPw=true});BOOT.setupNeeded=false;
+  selWeek=ST.curWeek;$('#whoOv').hidden=true;$('#hdr').hidden=false;applyStyle();tabs();header();show(ST.me.kind==='adult'?'parent':'home');flushPending()}
+ catch(err){$('#pwErr').textContent='Could not sign in. Check the internet connection and try again.'}
+ finally{$('#pwGo').disabled=false;busy(false)}};
+
+/* ---------- effects ---------- */
+let tt;function toast(h){const t=$('#toast');t.innerHTML=h;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),3600)}
+function confetti(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const c=$('#fx'),x=c.getContext('2d'),Wd=c.width=innerWidth,H=c.height=innerHeight,cs=getComputedStyle(document.documentElement),cols=['--pop','--sel','--word','--blk'].map(v=>cs.getPropertyValue(v).trim()).concat(['#ffffff']);
+ const ps=Array.from({length:140},()=>({x:Wd/2,y:H*.4,vx:(Math.random()-.5)*16,vy:-Math.random()*15-4,s:6+Math.random()*7,r:Math.random()*6,c:cols[Math.random()*cols.length|0]}));
+ let t=0;const step=()=>{x.clearRect(0,0,Wd,H);ps.forEach(p=>{p.vy+=.38;p.x+=p.vx;p.y+=p.vy;p.r+=.2;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);x.restore()});if(++t<120)requestAnimationFrame(step);else x.clearRect(0,0,Wd,H)};step()}
+
+/* ---------- events ---------- */
+$('#tabs').onclick=e=>{const b=e.target.closest('[data-v]');if(b){R=null;show(b.dataset.v)}};
+document.addEventListener('click',e=>{
+ const wb=e.target.closest('[data-week]');if(wb){selWeek=+wb.dataset.week;home();return}
+ const wg=e.target.closest('[data-week-go]');if(wg){selWeek=+wg.dataset.weekGo;lesson();return}
+ const t=e.target.closest('[data-task]');if(t&&!t.classList.contains('lock')&&ST&&ST.kid){const k=t.dataset.task,w=+t.dataset.wk;$('#doneOv').hidden=true;selWeek=w;
+  if(k==='lesson'){show('lesson');$$('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v==='lesson'))}
+  else if(k==='redo')startRound('redo',w,ST.kid.redo.slice(0,15));else startRound(k,w);return}
+ const h=e.target.closest('[data-hear]');if(h){say(h.dataset.hear);return}
+ const r=e.target.closest('[data-read]');if(r){say(slides[+r.dataset.read].read)}});
+$('#meBtn').onclick=whoUI;
+$('#styleBtn').onclick=()=>{styleUI();$('#styleOv').hidden=false};
+$('#styleDone').onclick=()=>{$('#styleOv').hidden=true;api('saveStyle',TOKEN,ST.me.style).catch(()=>{})};
+$('#styleOv').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const s=ST.me.style;if(b.dataset.th)s.theme=b.dataset.th;else if(b.dataset.fo)s.font=b.dataset.fo;else if(b.dataset.sz)s.size=b.dataset.sz;else if(b.dataset.rt){s.rate=b.dataset.rt;say('This is how fast I will read.')}else if(b.id==='voiceTry'){say('Your word is supreme. Supreme.');return}else return;applyStyle();styleUI()});
+$('#voiceSel').onchange=e=>{ST.me.style.voice=e.target.value;say('Hi! I will read your words.')};
+$('#dHome').onclick=()=>{$('#doneOv').hidden=true;R=null;flushPending();show('home')};
+$('#dAgain').onclick=()=>{$('#doneOv').hidden=true;startRound('redo',R.week,R.missed)};
+boot();
+}
+</script>
+</body>
+</html>
