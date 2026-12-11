@@ -292,8 +292,9 @@ const FONTS={rounded:['Rounded',"'Baloo 2',sans-serif"],hand:['Handwritten',"'Pa
 const SIZES={s:'Small',m:'Medium',l:'Large'};
 const AVC={Ananya:'#ff7eb3',Angad:'#4d9cf0',Aarush:'#3fbf8f',Dad:'#8b73f0'};
 const avc=n=>AVC[n]||'#e0a800';
-const ROWS=[['lesson','Lesson'],['easy','Easy words'],['med','Medium words'],['hard','Hard words'],['fill','Fill in blanks'],['pick','Choose correct'],['rand','Random words']];
-const TASK={lesson:{n:0,t:'Read the lesson',s:'3 rules, read aloud'},easy:{n:10,t:'Easy words',s:'10 spoken words'},med:{n:10,t:'Medium words',s:'10 spoken words'},hard:{n:10,t:'Hard words',s:'10 spoken words'},fill:{n:10,t:'Fill in the blanks',s:'10 missing-letter words'},pick:{n:10,t:'Choose the correct spelling',s:'10 pick-one words'},rand:{n:25,t:'Random words',s:'Up to 25, any time this week'},mock:{n:50,t:'Mock bee',s:'50 official words, bee rules'},redo:{n:0,t:'Redo practice',s:'Your missed words'}};
+const ROWS=[['lesson','Lesson'],['easy','Easy words'],['med','Medium words'],['hard','Hard words'],['fill','Fill in blanks'],['pick','Choose correct'],['rand','Random words'],['mid','Mid-week test'],['end','End-of-week test'],['big','Big test']];
+const SQ=['lesson','easy','med','hard','fill','pick','rand','mid','end'];
+const TASK={lesson:{n:0,t:'Read the lesson',s:'3 rules, read aloud'},easy:{n:10,t:'Easy words',s:'10 spoken words'},med:{n:10,t:'Medium words',s:'10 spoken words'},hard:{n:10,t:'Hard words',s:'10 spoken words'},fill:{n:10,t:'Fill in the blanks',s:'10 missing-letter words'},pick:{n:10,t:'Choose the correct spelling',s:'10 pick-one words'},rand:{n:25,t:'Random words',s:'Up to 25, any time this week'},mock:{n:50,t:'Mock bee',s:'50 official words, bee rules'},mid:{t:'Mid-week test',s:'Last week and this week'},end:{t:'End-of-week test',s:'This week, plus harder words'},big:{t:'Big test',s:''},redo:{n:0,t:'Redo practice',s:'Your missed words'}};
 const RATES={s:.7,n:.9,q:1.1};
 let TOKEN=null,ST=null,META=null,CONTENT=null,BOOT=null,cur=null,selWeek=1,R=null,slides=[];
 const LV=()=>CONTENT[ST.me.level];
@@ -320,12 +321,14 @@ const hasContent=(w,lv)=>w<=META.contentWeeks[lv||ST.me.level]||w>META.rulesWeek
 /* week object for a level: real week, or a revision week built from all content weeks */
 function weekObj(w,lvl){const L=CONTENT[lvl||ST.me.level];if(w<=L.weeks.length)return L.weeks[w-1];
  if(w>META.rulesWeeks){const i=(w-META.rulesWeeks-1)%Math.max(1,L.weeks.length);
-  const j=(i+1)%Math.max(1,L.weeks.length);const pick=L.weeks.length?(i===j?L.weeks[i].rules:[...L.weeks[i].rules,...L.weeks[j].rules]):[];
+  const MAP=[[1,2],[3,4],[5,6],[7,8],[9,10],[11,12],[1,2,3,4,5,6],[7,8,9,10,11,12]];const src=(MAP[w-META.rulesWeeks-1]||[1]).filter(x=>x<=L.weeks.length);
+  const pick=src.flatMap(x=>L.weeks[x-1].rules);
   return{week:w,title:'Revision week',theme:'Revision',revision:true,rules:pick}}
  return null}
 /* map each word to its rule (for highlights and fill-in) */
 let RULEOF={};
-function indexRules(){RULEOF={};for(const lv of Object.keys(CONTENT)){RULEOF[lv]={};CONTENT[lv].weeks.forEach(w=>w.rules.forEach(r=>{const rx=new RegExp(r.hl,'i');['e','m','h'].forEach(t=>r[t].forEach(x=>{if(!RULEOF[lv][x])RULEOF[lv][x]={r,rx,week:w.week,tier:t}}))}))}}
+const mkRx=r=>r.hl&&!r.list?new RegExp(r.hl,'i'):null;
+function indexRules(){RULEOF={};for(const lv of Object.keys(CONTENT)){RULEOF[lv]={};CONTENT[lv].weeks.forEach(w=>w.rules.forEach(r=>{const rx=mkRx(r);['e','m','h'].forEach(t=>(r[t]||[]).forEach(x=>{if(!RULEOF[lv][x])RULEOF[lv][x]={r,rx,week:w.week,tier:t}}))}))}}
 const ruleOf=(w,lv)=>(RULEOF[lv||ST.me.level]||{})[w];
 
 /* ---------- shell ---------- */
@@ -341,46 +344,89 @@ const best=(w,k)=>ST.kid?ST.kid.best[w+'-'+k]:undefined;
 const cellStyle=s=>s==null?'':`background:rgba(var(--pop-rgb),${s>=90?1:s>=75?.7:s>=50?.45:.25})`;
 
 /* ---------- home ---------- */
+/* ---------- tests: schedule, availability, word lists ---------- */
+const weekOfDate=d=>Math.max(1,Math.floor((new Date(d+'T12:00:00')-new Date(META.start+'T12:00:00'))/(7*864e5))+1);
+const bigInWeek=w=>(META.tests||[]).find(t=>weekOfDate(t.date)===w);
+const tKey=(w,k)=>w+'|'+k;
+const tInfo=(w,k)=>(ST.kid.tests||{})[tKey(w,k)]||null;
+const fmtDate=d=>new Date(d+'T12:00:00').toLocaleDateString('en-CA',{month:'short',day:'numeric'});
+function testState(w,kind){ // returns {ok, why}
+ if(kind==='big'){const t=bigInWeek(w);if(!t)return{ok:false,why:'none'};if(ST.today<t.date)return{ok:false,why:'Opens '+fmtDate(t.date)};return{ok:true,t}}
+ if(w>ST.kid.unlocked||!hasContent(w))return{ok:false,why:'Opens later'};
+ if(best(w,'lesson')==null)return{ok:false,why:'Finish the lesson first'};return{ok:true}}
+const testLen=kind=>(META.testSizes[ST.me.level]||{})[kind]||50;
+function pickN(arr,n,seen){const out=[];for(const w of shuffle(arr.slice())){if(out.length>=n)break;if(!seen.has(w)&&W(w)){seen.add(w);out.push(w)}}return out}
+function buildTest(kind,w,big){const seen=new Set(),L=LV(),off=L.offlist||[];let items=[];
+ const wk=x=>x>=1&&hasContent(x)?weekPool(x,['m','h']).map(y=>y.w):[],wkE=x=>x>=1&&hasContent(x)?weekPool(x,['e']).map(y=>y.w):[];
+ if(kind==='mid'){const n=testLen('mid'),nOff=Math.round(n*.1),nPrev=w>1?Math.round(n*.4):0;
+  items=[...pickN(wk(w-1),nPrev,seen),...pickN(wk(w),n-nPrev-nOff,seen)];items.push(...pickN(off.slice(0,Math.ceil(off.length*.6)),nOff,seen));
+  if(items.length<n)items.push(...pickN([...wkE(w),...wkE(w-1)],n-items.length,seen))}
+ else if(kind==='end'){const n=testLen('end'),nOff=Math.round(n*.2);
+  items=pickN(wk(w),n-nOff,seen);if(items.length<n-nOff)items.push(...pickN(wkE(w),n-nOff-items.length,seen));
+  items.push(...pickN(off.slice(Math.floor(off.length*.4)),nOff,seen))}
+ else{const t=big,n=testLen(t.type),nOff=Math.round(n*(t.type==='random'?.3:.2));
+  if(t.type==='random')items=pickN(L.official,n-nOff,seen);
+  else{const upto=Math.min(weekOfDate(t.date),META.rulesWeeks),month=t.date.slice(0,7);
+   const inMonth=[],earlier=[];for(let x=1;x<=upto;x++){if(!hasContent(x))continue;const ws=[...wk(x),...wkE(x)];(weekStart(x).toISOString().slice(0,7)===month||weekOfDate(t.date)-x<5?inMonth:earlier).push(...ws)}
+   items=[...pickN(inMonth,Math.round((n-nOff)*.6),seen),...pickN(earlier,n-nOff,seen)].slice(0,n-nOff);
+   if(items.length<n-nOff)items.push(...pickN(L.official,n-nOff-items.length,seen))}
+  items.push(...pickN(off,nOff,seen))}
+ return shuffle(items)}
+
+/* ---------- home ---------- */
 function home(){const k=ST.kid,L=LV(),unl=k.unlocked;
  if(!hasContent(selWeek)||selWeek>unl)selWeek=Math.min(unl,Math.max(1,...Array.from({length:unl},(_,i)=>i+1).filter(w=>hasContent(w))));
  const head=`<div></div>`+Array.from({length:META.totalWeeks},(_,i)=>{const w=i+1,ok=w<=unl&&hasContent(w);return `<button class="wk ${w===selWeek?'sel':''} ${w===ST.curWeek?'now':''}" ${ok?`data-week="${w}"`:'disabled'} title="Week ${w} · starts ${fmtD(weekStart(w))}${w>META.rulesWeeks?' · revision':''}${!hasContent(w)?' · coming soon':''}">W${w}</button>`}).join('');
- const body=ROWS.map(([key,l])=>`<div class="lab">${l}</div>`+Array.from({length:META.totalWeeks},(_,i)=>{const w=i+1,s=best(w,key),lock=w>unl||!hasContent(w);
-   return `<button class="px ${w===selWeek?'cur':''} ${lock?'lock':''} ${s>=90?'star':''}" ${s!=null?`data-s="${s}" style="${cellStyle(s)}"`:''} ${lock?'aria-disabled="true"':`data-task="${key}" data-wk="${w}"`} aria-label="Week ${w} ${l}${s!=null?', best '+s+'%':lock?(hasContent(w)?', opens later':', coming soon'):', not started'}"></button>`}).join('')).join('');
+ const body=ROWS.map(([key,l])=>`<div class="lab">${l}</div>`+Array.from({length:META.totalWeeks},(_,i)=>{const w=i+1,s=best(w,key);
+   if(key==='big'){const t=bigInWeek(w);if(!t)return '<div></div>';const st=testState(w,'big');
+    return `<button class="px big ${w===selWeek?'cur':''} ${st.ok?'':'lock'} ${s>=90?'star':''}" ${s!=null?`data-s="${s}" style="${cellStyle(s)}"`:''} ${st.ok?`data-task="big" data-wk="${w}"`:'aria-disabled="true"'} title="${esc(t.label)} · ${fmtDate(t.date)}" aria-label="${esc(t.label)}${s!=null?', best '+s+'%':''}"></button>`}
+   const lock=w>unl||!hasContent(w)||((key==='mid'||key==='end')&&best(w,'lesson')==null);
+   return `<button class="px ${w===selWeek?'cur':''} ${lock?'lock':''} ${s>=90?'star':''}" ${s!=null?`data-s="${s}" style="${cellStyle(s)}"`:''} ${lock?'aria-disabled="true"':`data-task="${key}" data-wk="${w}"`} aria-label="Week ${w} ${l}${s!=null?', best '+s+'%':lock?', locked':', not started'}"></button>`}).join('')).join('');
  const wo=weekObj(selWeek);
- const tasks=ROWS.map(([key])=>{const s=best(selWeek,key),t=TASK[key];return `<button class="task ${s!=null?'done':''}" data-task="${key}" data-wk="${selWeek}"><span class="dot" style="${cellStyle(s)}"></span><span><b>${t.t}</b><small>${key==='lesson'&&wo.revision?'Recap of earlier rules':t.s}${s!=null?' · best '+s+'%':''}</small></span><span class="go">${s!=null?'Again':'Start'}</span></button>`}).join('');
+ const tasks=ROWS.filter(([key])=>!['mid','end','big'].includes(key)).map(([key])=>{const s=best(selWeek,key),t=TASK[key];return `<button class="task ${s!=null?'done':''}" data-task="${key}" data-wk="${selWeek}"><span class="dot" style="${cellStyle(s)}"></span><span><b>${t.t}</b><small>${key==='lesson'&&wo.revision?'Recap of earlier rules':t.s}${s!=null?' · best '+s+'%':''}</small></span><span class="go">${s!=null?'Again':'Start'}</span></button>`}).join('');
+ const testCard=(kind,label,sub)=>{const st=testState(selWeek,kind),bt=kind==='big'?bigInWeek(selWeek):null,info=tInfo(selWeek,kind==='big'&&bt?'big:'+bt.id:kind),s=best(selWeek,kind);
+  const open=info&&info.open,tries=info?info.attempts:0;
+  const status=open?`In progress: ${open.done} of ${testLen(kind==='big'?bt.type:kind)} done`:s!=null?`Best of 3: ${s}% · ${tries} ${tries===1?'try':'tries'}`:sub;
+  return `<button class="task ${s!=null?'done':''} ${st.ok?'':'lock'}" ${st.ok?`data-task="${kind}" data-wk="${selWeek}"`:'aria-disabled="true"'} style="${st.ok?'':'opacity:.6;cursor:not-allowed'}"><span class="dot" style="${cellStyle(s)};${s==null?'background:var(--word)':''}"></span><span><b>${esc(label)}</b><small>${esc(st.ok?status:st.why)}</small></span><span class="go">${!st.ok?'':open?'Continue':s!=null?'Retake':'Start'}</span></button>`};
+ const bt=bigInWeek(selWeek);
+ const testsHtml=`<h3 style="font-size:1.2em;margin-top:6px">Week ${selWeek} tests</h3>${testCard('mid','Mid-week test',`${testLen('mid')} words · last week + this week`)}${testCard('end','End-of-week test',`${testLen('end')} words · this week + harder words`)}${bt?testCard('big',bt.label,`${testLen(bt.type)} words · ${fmtDate(bt.date)}`):''}`;
+ const nextBig=(META.tests||[]).find(t=>t.date>=ST.today);
  const redoN=k.redo.length,due=dueWords().length;
  const mockCard=(k.mode==='bee'||ST.curWeek>META.rulesWeeks)?`<button class="task" data-task="mock" data-wk="${ST.curWeek}"><span class="dot" style="background:var(--word)"></span><span><b>Mock bee</b><small>50 official words · bee rules</small></span><span class="go">Start</span></button>`:'';
- $('#v-home').innerHTML=`<h2>Hi ${esc(k.name)}! Ready to spell?</h2><p class="lead">Week ${selWeek}${selWeek===ST.curWeek?' (this week)':''} · ${fmtD(weekStart(selWeek))}: ${esc(wo.revision?'Revision of '+wo.rules.map(r=>r.name).join(', '):wo.rules.map(r=>r.name).join(', '))}.</p>
- <div class="home"><div><div class="mapwrap"><div class="maphd"><h3>My spelling map</h3><span class="lead" style="margin:0">Tap a week to open it · 1–12 rules · 13–20 revision</span></div>
+ $('#v-home').innerHTML=`<h2>Hi ${esc(k.name)}! Ready to spell?</h2><p class="lead">Week ${selWeek}${selWeek===ST.curWeek?' (this week)':''} · ${fmtD(weekStart(selWeek))}: ${esc(wo.revision?'Revision of '+wo.rules.filter(r=>!r.list).map(r=>r.name).join(', '):wo.rules.filter(r=>!r.list).map(r=>r.name).join(', '))}.${nextBig?` Next big test: <b>${esc(nextBig.label)}</b> on ${fmtDate(nextBig.date)}.`:''}</p>
+ <div class="home"><div><div class="mapwrap"><div class="maphd"><h3>My spelling map</h3><span class="lead" style="margin:0">Weeks 1 to ${unl} are open · tap a week to see its tasks</span></div>
  <div class="mapscroll"><div class="map">${head}${body}</div></div>
- <div class="legend"><span><i style="background:var(--cell);box-shadow:inset 0 0 0 1.5px var(--soft)"></i>Not started</span><span><i style="${cellStyle(40)}"></i>Under 50%</span><span><i style="${cellStyle(60)}"></i>50–74%</span><span><i style="${cellStyle(80)}"></i>75–89%</span><span><i style="${cellStyle(95)}"></i>90%+ ★</span><span><i style="background:repeating-linear-gradient(45deg,var(--cell) 0 3px,var(--bg) 3px 6px)"></i>Opens later</span></div></div>
+ <div class="legend"><span><i style="background:var(--cell);box-shadow:inset 0 0 0 1.5px var(--soft)"></i>Not started</span><span><i style="${cellStyle(40)}"></i>Under 50%</span><span><i style="${cellStyle(60)}"></i>50–74%</span><span><i style="${cellStyle(80)}"></i>75–89%</span><span><i style="${cellStyle(95)}"></i>90%+ ★</span><span><i style="background:repeating-linear-gradient(45deg,var(--cell) 0 3px,var(--bg) 3px 6px)"></i>Locked</span></div></div>
  <div class="under">${under()}</div></div>
- <div class="side"><h3 style="font-size:1.35em">Week ${selWeek} tasks</h3>${tasks}${mockCard}
+ <div class="side"><h3 style="font-size:1.35em">Week ${selWeek} practice</h3>${tasks}${testsHtml}${mockCard}
  <div class="card"><b class="uh">My redo list · ${redoN} word${redoN===1?'':'s'}</b><p class="lead" style="margin:0 0 8px;font-size:.9em">Missed words come back tomorrow, then after 3, 7, 14 and 30 days. ${due?`<b>${due} word${due===1?' is':'s are'} due today.</b>`:''}</p>${redoN?`<div class="wlist" style="margin-bottom:8px">${k.redo.slice(0,12).map(w=>`<span>${esc(w)}</span>`).join('')}</div><button class="btn" data-task="redo" data-wk="${selWeek}">Practise them now</button>`:''}</div></div></div>`}
 function under(){const k=ST.kid,fam=ST.family;const next=MEDALS.find(m=>!k.medals.includes(m.id));
  return `<div class="card"><b class="uh">My medals</b><div class="medals big2">${k.medals.length?k.medals.map(id=>MD[id]?`<span title="${esc(MD[id].name)}">${medalSvg(MD[id])}</span>`:'').join(''):'<span class="lead" style="margin:0">No medals yet. Finish the lesson to earn your first!</span>'}</div><p class="lead" style="margin:6px 0 0;font-size:.9em">${k.medals.length} of 50${next?` · Next: <b>${esc(next.name)}</b>`:''}</p></div>
- <div class="card"><b class="uh">Family this week</b>${fam.map(f=>`<div class="fline"><span class="av" style="background:${avc(f.name)};width:28px;height:28px;font-size:14px">${esc(f.name[0])}</span><span>${esc(f.name)}</span><span class="t"><i style="width:${f.squares/7*100}%"></i></span><b>${f.squares}/7</b></div>`).join('')}</div>`}
+ <div class="card"><b class="uh">Family this week</b>${fam.map(f=>`<div class="fline"><span class="av" style="background:${avc(f.name)};width:28px;height:28px;font-size:14px">${esc(f.name[0])}</span><span>${esc(f.name)}</span><span class="t"><i style="width:${f.squares/9*100}%"></i></span><b>${f.squares}/9</b></div>`).join('')}</div>`}
 const dueWords=()=>Object.entries(ST.kid.srs).filter(([w,s])=>s.due<=ST.today).map(([w])=>w);
 
 /* ---------- highlight helpers ---------- */
-function hl(w,info){if(!info)return esc(w);const m=w.match(info.rx);if(!m)return esc(w);
+function hl(w,info){if(!info||!info.rx)return esc(w);const m=w.match(info.rx);if(!m||!m[0])return esc(w);
  if(info.r.magic){const i=m.index;return esc(w.slice(0,i))+`<span class="hl">${esc(m[1])}</span>`+esc(m[2])+`<span class="hl">${esc(m[3])}</span>`}
  return esc(w.slice(0,m.index))+`<span class="hl">${esc(m[0])}</span>`+esc(w.slice(m.index+m[0].length))}
-const ruleInfo=r=>({r,rx:new RegExp(r.hl,'i')});
+const ruleInfo=r=>({r,rx:mkRx(r)});
 
 /* ---------- lesson ---------- */
 function lesson(){const wo=weekObj(selWeek),L=ST.me.level,lvl=LV();slides=[];const nm=MD['w'+selWeek+'lesson'];
  if(wo.revision){
   slides.push({tag:`Week ${selWeek} · revision`,h:'Revision week',body:`<p class="story">This week we go back over rules you already know. Read each key line out loud, then tap the words to hear them again.</p>`,read:'Revision week. This week we go back over rules you already know.'});
-  wo.rules.forEach(r=>{const ri=ruleInfo(r),ws=[...r.m.slice(0,4),...r.h.slice(0,4)];slides.push({tag:'Remember',h:r.name,auto:true,body:`<p class="key">${esc(r.key)}</p><div class="exs">${ws.map(w=>`<button class="ex" data-hear="${esc(w)}"><span>${hl(w,ri)}</span>${spk}</button>`).join('')}</div>`,read:r.name+'. '+r.key})});
+  wo.rules.filter(r=>!r.list).forEach(r=>{const ri=ruleInfo(r),ws=[...r.m.slice(0,4),...r.h.slice(0,4)];slides.push({tag:'Remember',h:r.name,auto:true,body:`<p class="key">${esc(r.key)}</p><div class="exs">${ws.map(w=>`<button class="ex" data-hear="${esc(w)}"><span>${hl(w,ri)}</span>${spk}</button>`).join('')}</div>`,read:r.name+'. '+r.key})});
  }else{
-  slides.push({tag:`Week ${selWeek}`,h:`Three rules this week`,body:`<p class="story">This week you'll learn three spelling secrets: ${wo.rules.map((r,i)=>`<b>${i+1}. ${esc(r.name)}</b>`).join(', ')}. Tap any word to hear it, and tap the speaker to hear the whole slide.</p>`,read:`Week ${selWeek}. This week you will learn three spelling secrets: `+wo.rules.map(r=>r.name).join(', ')});
-  wo.rules.forEach((r,i)=>{const ri=ruleInfo(r),labels=['Warm-up','Getting harder','Bee words'],g=[r.e,r.m,r.h],n=g.flat().length;
-   const pairs=r.pairs.map(([a,b])=>a.length<=3&&b.startsWith(a)?`${esc(a)} → ${hl(b,ri)}`:(new RegExp(r.hl,'i').test(a)&&a.length>3)?`${hl(a,ri)} &nbsp; ${hl(b,ri)}`:hl(b,ri)).join(' &nbsp;·&nbsp; ');
+  const RR=wo.rules.filter(r=>!r.list),LIST=wo.rules.find(r=>r.list);const nList=LIST?[...LIST.e,...LIST.m,...LIST.h].length:0;
+  slides.push({tag:`Week ${selWeek}`,h:`Three rules this week`,body:`<p class="story">This week you'll learn three spelling secrets: ${RR.map((r,i)=>`<b>${i+1}. ${esc(r.name)}</b>`).join(', ')}.${nList?` After that, there are ${nList} more official bee words to learn.`:''} Tap any word to hear it, and tap the speaker to hear the whole slide.</p>`,read:`Week ${selWeek}. This week you will learn three spelling secrets: `+RR.map(r=>r.name).join(', ')});
+  RR.forEach((r,i)=>{const ri=ruleInfo(r),grp=(r.warm&&r.warm.length?[['Warm-up',r.warm],['Easier bee words',r.e],['Getting harder',r.m],['Hardest bee words',r.h]]:[['Warm-up',r.e],['Getting harder',r.m],['Bee words',r.h]]).filter(x=>x[1]&&x[1].length),labels=grp.map(x=>x[0]),g=grp.map(x=>x[1]),n=g.flat().length;
+   const pairs=r.pairs.map(([a,b])=>b.toLowerCase().startsWith(a.toLowerCase())&&a.length<b.length?`${esc(a)} → ${hl(b,ri)}`:(new RegExp(r.hl,'i').test(a)&&a.length>3)?`${hl(a,ri)} &nbsp; ${hl(b,ri)}`:hl(b,ri)).join(' &nbsp;·&nbsp; ');
    slides.push({tag:`Rule ${i+1} of 3`,h:r.name,auto:true,body:`<p class="key">${esc(r.key)}</p><p class="story">${esc(r.story)}</p><div class="big">${pairs}</div><p style="color:var(--muted)">Pattern: <b>${esc(r.pattern)}</b></p>`,read:r.name+'. '+r.key+' '+r.story});
    slides.push({tag:`Rule ${i+1} · ${n} words to learn`,h:'Listen and look',body:g.map((ws,k)=>`<div class="exgroup"><b>${labels[k]}</b><div class="exs">${ws.map(w=>`<button class="ex" data-hear="${esc(w)}"><span>${hl(w,ri)}</span>${spk}</button>`).join('')}</div></div>`).join('')+`<p style="color:var(--muted);font-size:1em">These words come back in your quizzes, starting easy and getting harder.</p>`,read:'Listen and look. '+g.map((ws,k)=>labels[k]+': '+ws.join(', ')).join('. ')});
    slides.push({tag:`Rule ${i+1} · tricky words`,h:'Watch out!',body:`<div class="trap"><p style="font-size:1.15em;margin:0 0 10px">${esc(r.trapNote)}</p><div class="exs">${r.traps.map(t=>`<button class="ex" data-hear="${esc(t)}">${esc(t)}${spk}</button>`).join('')}</div></div>`,read:'Watch out! '+r.trapNote+' '+r.traps.join(', ')});
   });
+  if(nList){const g=[['Easier',LIST.e],['Getting harder',LIST.m],['Hardest',LIST.h]].filter(x=>x[1].length);
+   slides.push({tag:`More bee words · ${nList} words`,h:'More official bee words',body:`<p class="story">These words are on the official list but don't follow this week's rules. Tap each one, listen, and look closely at the spelling.</p>`+g.map(([l,ws])=>`<div class="exgroup"><b>${l}</b><div class="exs">${ws.map(w=>`<button class="ex" data-hear="${esc(w)}"><span>${esc(w)}</span>${spk}</button>`).join('')}</div></div>`).join(''),read:'More official bee words. '+g.map(([l,ws])=>l+': '+ws.join(', ')).join('. ')})}
  }
  slides.push({tag:'All done',h:'Lesson finished!',body:`<p class="story">Great listening!${nm?` You earn the <b>${esc(nm.name)}</b> medal.`:''} Next up: <b>Easy words</b>. You'll hear each word and type it, capitals and all.</p><div class="row"><button class="btn pop" data-task="easy" data-wk="${selWeek}">Start easy words</button></div>`,read:'Great listening! Lesson finished. Next up, easy words.',end:true});
  $('#v-lesson').innerHTML=`<h2>Week ${selWeek} lesson</h2><p class="lead">${L==='P'?'Primary':'Junior'} words · ${slides.length} slides${selWeek!==ST.curWeek?` · <button class="btn" data-week-go="${ST.curWeek}" style="min-height:32px;padding:2px 10px">Go to this week</button>`:''}</p>
@@ -433,7 +479,7 @@ function misspell(w){const out=new Set();for(const[a,b]of SUBS){const re=new Reg
  out.add(w.replace(/[aeiou](?=[^aeiou]*$)/,v=>({a:'e',e:'i',i:'e',o:'u',u:'o'})[v]));
  out.add(w.replace(/[aeiou]/,v=>({a:'u',e:'a',i:'y',o:'a',u:'a'})[v]));
  const alts=new Set([w,...(W(w)?.alt||[])]);return shuffle([...out].filter(x=>!alts.has(x)&&x)).slice(0,3)}
-function blanks(w){const info=ruleOf(w);if(!info)return null;const m=w.match(info.rx);if(!m)return null;
+function blanks(w){const info=ruleOf(w);if(!info||!info.rx)return null;const m=w.match(info.rx);if(!m||!m[0])return null;
  if(info.r.magic){const i=m.index;const pos=[i,i+m[1].length+m[2].length];return{pos,miss:pos.map(k=>w[k]).join('')}}
  const pos=[...Array(m[0].length)].map((_,k)=>m.index+k);return{pos,miss:m[0]}}
 const norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[\s'’\-.]/g,'');
@@ -444,20 +490,21 @@ function drawQ(){const it=R.items[R.i],w=it.w,d=W(w),tt=TASK[R.kind];R.answered=
  let q='';
  if(t==='spell'){
   const homo=d.hom&&d.hom.length;
-  const helps=R.bee?`<button class="btn" data-h="rep">Repeat</button>`:`<button class="btn" data-h="rep">Repeat</button><button class="btn" data-h="pos">Part of speech</button><button class="btn" data-h="def">Meaning</button><button class="btn" data-h="pn">Proper noun?</button><button class="btn" data-h="sent">Use in a sentence</button>${d.origin?'<button class="btn" data-h="orig">Origin</button>':''}`;
-  q=`<button class="speak" id="spk" aria-label="Hear the word">${spk}</button><div class="helps">${helps}</div><div class="info" id="info">${R.bee?(homo?`<span><b>This word sounds like another word.</b> ${esc(d.def)}</span>`:'<i>Bee mode: you can ask for a repeat only.</i>'):(homo?`<span><b>Sounds like another word!</b> Meaning: ${esc(d.def)}</span>`:'<i>Tap a button for a clue.</i>')}</div>
+  const beeW=R.test?false:R.bee;
+  const helps=beeW?`<button class="btn" data-h="rep">Repeat</button>`:`<button class="btn" data-h="rep">Repeat</button><button class="btn" data-h="pos">Part of speech</button><button class="btn" data-h="def">Meaning</button><button class="btn" data-h="pn">Proper noun?</button><button class="btn" data-h="sent">Use in a sentence</button>${d.origin?'<button class="btn" data-h="orig">Origin</button>':''}`;
+  q=`<button class="speak" id="spk" aria-label="Hear the word">${spk}</button><div class="helps">${helps}</div><div class="info" id="info">${beeW?(homo?`<span><b>This word sounds like another word.</b> ${esc(d.def)}</span>`:`<i>${R.test?'Official list word: bee rules, repeat only.':'Bee mode: you can ask for a repeat only.'}</i>`):(homo?`<span><b>Sounds like another word!</b> Meaning: ${esc(d.def)}</span>`:'<i>Tap a button for a clue.</i>')}</div>
    <form class="answer" id="ansF"><input id="ans" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Type the spelling"><button class="btn pop" type="submit">Check</button></form><p class="err" id="aerr"></p><div id="fb" style="width:100%;display:grid;justify-items:center"></div>`;
  }else if(t==='fill'){const b=blanks(w);R.b=b;
   q=`<button class="speak sm" id="spk" aria-label="Hear the word">${spk}</button><div class="blanks" aria-label="Word with missing letters">${[...w].map((c,k)=>b.pos.includes(k)?'<span class="b">&nbsp;</span>':`<span>${esc(c)}</span>`).join('')}</div><div class="info"><span>${esc(d.def)}</span></div>
    <form class="answer" id="ansF"><input id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="6" aria-label="Type the missing letters" placeholder="missing letters"><button class="btn pop" type="submit">Check</button></form><p class="err" id="aerr"></p><div id="fb" style="width:100%;display:grid;justify-items:center"></div>`;
  }else{const opts=shuffle([w,...misspell(w)]);R.opts=opts;
   q=`<button class="speak sm" id="spk" aria-label="Hear the word">${spk}</button><div class="info"><span>${esc(d.def)}</span></div><div class="opts" id="opts">${opts.map(o=>`<button data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div><div id="fb" style="width:100%;display:grid;justify-items:center"></div>`}
- $('#v-round').innerHTML=`<div class="round"><div class="rhd"><div><h2 style="font-size:1.7em">Week ${R.week} · ${esc(tt.t)}</h2><span class="lead">Word ${R.i+1} of ${R.items.length} · ${R.right} right</span></div><div class="row"><span class="mode">${R.bee?'Bee mode':'Practice mode'}</span><button class="btn" id="quit">Stop</button></div></div>
+ $('#v-round').innerHTML=`<div class="round"><div class="rhd"><div><h2 style="font-size:1.7em">${R.test?esc(R.label):`Week ${R.week} · ${esc(tt.t)}`}</h2><span class="lead">Word ${R.i+1} of ${R.items.length} · ${R.right} right</span></div><div class="row"><span class="mode">${R.test?'Test':R.bee?'Bee mode':'Practice mode'}</span><button class="btn" id="quit">Stop</button></div></div>
  <div class="prog"><i style="width:${R.i/R.items.length*100}%"></i></div><div class="qcard">${q}</div></div>`;
- const speakWord=()=>say(d.hom&&d.hom.length&&R.bee?`${w}. ${d.def}`:w);
+ const speakWord=()=>say(d.hom&&d.hom.length&&(R.bee&&!R.test)?`${w}. ${d.def}`:w);
  $('#spk').onclick=speakWord;setTimeout(speakWord,250);
  const inp=$('#ans');if(inp){inp.focus();inp.oninput=()=>$('#aerr').textContent=''}
- $('#quit').onclick=e=>{stopSpeech();const b=e.currentTarget;if(R.results.length&&!b.dataset.armed){b.dataset.armed=1;b.textContent='Tap again to stop';return}if(R.results.length)finishRound();else{R=null;show('home')}};
+ $('#quit').onclick=e=>{stopSpeech();if(R.test){flushChunk().then(()=>refresh().catch(()=>{}));toast('<b>Saved.</b> Come back any time to finish this test.');R=null;show('home');return}const b=e.currentTarget;if(R.results.length&&!b.dataset.armed){b.dataset.armed=1;b.textContent='Tap again to stop';return}if(R.results.length)finishRound();else{R=null;show('home')}};
  $$('[data-h]').forEach(b=>b.onclick=()=>{const h=b.dataset.h,info=$('#info');
   if(h==='rep'){speakWord();inp&&inp.focus();return}
   if(h==='pos'){info.innerHTML=`<span><b>Part of speech:</b> ${esc(d.pos)}</span>`;say(d.pos)}
@@ -470,14 +517,14 @@ function drawQ(){const it=R.items[R.i],w=it.w,d=W(w),tt=TASK[R.kind];R.answered=
   if(t==='spell'){const ok=[w,...(d.alt||[])].some(x=>norm(x)===norm(v));grade(ok,v)}else grade(v.toLowerCase()===R.b.miss.toLowerCase(),v)};
  const o=$('#opts');if(o)o.onclick=e=>{const b=e.target.closest('[data-o]');if(!b||R.answered)return;const ok=b.dataset.o===w;$$('#opts button').forEach(x=>{if(x.dataset.o===w)x.classList.add('ok');else if(x===b)x.classList.add('no')});grade(ok,b.dataset.o)}}
 function diff(a,b){let s='';for(let i=0;i<Math.max(a.length,b.length);i++){const c=a[i]||'';s+=c===b[i]?esc(c):`<span class="x">${esc(c||'·')}</span>`}return s}
-function grade(ok,v){const it=R.items[R.i],w=it.w,ri=ruleOf(w);R.answered=true;if(ok)R.right++;R.results.push({w,ok,typed:v,qtype:R.t});
+function grade(ok,v){const it=R.items[R.i],w=it.w,ri=ruleOf(w);R.answered=true;if(ok)R.right++;R.results.push({w,ok,typed:v,qtype:R.t});if(R.test){R.unsaved.push({w,ok,typed:v,qtype:'test'});if(R.unsaved.length>=10)flushChunk()}
  const caps=!ok&&R.t==='spell'&&v.toLowerCase()===w.toLowerCase();
  $('#fb').innerHTML=`<div class="fb ${ok?'ok':'no'}"><b>${ok?['Brilliant!','Spot on!','You got it!','Super speller!'][R.i%4]:'Not quite.'}</b>
   ${!ok&&R.t!=='pick'?`<div>You wrote: <span class="diff">${diff(v,R.t==='fill'?R.b.miss:w)}</span>${caps?' · check the capital letter!':''}</div>`:''}
   <div>The word is <span class="diff">${hl(w,ri)}</span>${ri?' · '+esc(ri.r.name):''}</div>${ok?'':'<div style="color:var(--muted);font-size:.9em">It goes on your redo list and comes back tomorrow.</div>'}
   <div class="row" style="margin-top:8px"><button class="btn pop" id="nx">${R.i+1<R.items.length?'Next word':'See my score'}</button></div></div>`;
  $('#nx').onclick=next;$('#nx').focus();if(ok)say(w);const inp=$('#ans');if(inp)inp.readOnly=true}
-function next(){R.i++;if(R.i<R.items.length){drawQ();return}finishRound()}
+function next(){R.i++;if(R.i<R.items.length){drawQ();return}R.test?finishTestFlow():finishRound()}
 async function finishRound(){stopSpeech();const n=R.results.length,pct=n?Math.round(R.right/n*100):0,missed=R.results.filter(r=>!r.ok).map(r=>r.w);
  $('#dScore').textContent=pct+'%';$('#dSub').textContent=`${R.right} of ${n} right · ${TASK[R.kind].t}`;$('#dErr').textContent='';$('#dMedal').innerHTML='<p class="lead" style="margin:0">Saving…</p>';
  $('#dMiss').innerHTML=missed.length?`<b style="font-family:var(--fh)">Words to practise</b><div class="wlist" style="margin-top:6px">${missed.map(w=>`<span>${esc(w)}</span>`).join('')}</div>`:'<p class="lead" style="margin:0;text-align:center">No misses. Amazing!</p>';
@@ -495,6 +542,30 @@ async function saveResults(p,quiet){
  if(!quiet){$('#dMedal').innerHTML='';$('#dErr').textContent='Could not save this round. Check the internet connection, then press Back to my map to try again.'}
  PENDING.push(payload);return false}
 const PENDING=[];
+/* ---------- tests ---------- */
+let chunkP=Promise.resolve();const PENDING_T=[];
+async function apiRetry(fn,p){for(let a=0;a<3;a++){try{return await api(fn,TOKEN,p)}catch(e){if(String(e&&e.message||e).includes('SESSION'))throw e;await new Promise(r=>setTimeout(r,1500))}}PENDING_T.push([fn,p]);return null}
+function flushChunk(){if(!R||!R.test||!R.unsaved.length)return chunkP;const p={key:R.key,week:R.week,attempt:R.attempt,mode:'bee',results:R.unsaved.splice(0),done:R.i+1,right:R.right};
+ chunkP=chunkP.then(()=>apiRetry('saveTestChunk',p)).catch(()=>{});return chunkP}
+async function flushPendingT(){while(PENDING_T.length){const[fn,p]=PENDING_T[0];try{await api(fn,TOKEN,p);PENDING_T.shift()}catch(e){break}}}
+async function startTestFlow(kind,w){const st=testState(w,kind);if(!st.ok){toast(`<b>${esc(st.why)}</b>`);return}
+ const bt=kind==='big'?bigInWeek(w):null,key=kind==='big'?'big:'+bt.id:kind,items=buildTest(kind,w,bt);
+ if(!items.length){toast('<b>No words for this test yet.</b>');return}
+ let r;try{r=await call('startTest',{key,week:w,items})}catch(e){toast('<b>Could not start the test.</b> Check the internet connection.');return}
+ const its=r.items.filter(x=>W(x));
+ R={kind,test:true,key,label:kind==='big'?bt.label:`Week ${w} · ${TASK[kind].t}`,week:w,attempt:r.attempt,items:its.map(x=>({w:x,t:'spell'})),i:Math.min(r.done,its.length-1),right:r.right,results:[],unsaved:[],answered:false,bee:true};
+ $$('.view').forEach(s=>s.hidden=s.id!=='v-round');$$('#tabs button').forEach(b=>b.setAttribute('aria-selected','false'));
+ if(r.resumed&&r.done)toast(`<b>Welcome back!</b> Picking up at word ${r.done+1} of ${its.length}.`);
+ else if(r.attempt>META.testAttempts)toast(`<b>Practice attempt.</b> Your best of the first ${META.testAttempts} stays as your score.`);
+ drawQ()}
+async function finishTestFlow(){stopSpeech();await chunkP;const rest=R.unsaved.splice(0),n=R.items.length,pct=Math.round(R.right/n*100),missed=R.results.filter(x=>!x.ok).map(x=>x.w);R.missed=missed;
+ $('#dT').textContent='Test complete!';$('#dScore').textContent=pct+'%';$('#dSub').textContent=`${R.right} of ${n} right · ${R.label}`;$('#dErr').textContent='';$('#dMedal').innerHTML='<p class="lead" style="margin:0">Saving…</p>';
+ $('#dMiss').innerHTML=missed.length?`<b style="font-family:var(--fh)">Words to practise</b><div class="wlist" style="margin-top:6px">${missed.map(w=>`<span>${esc(w)}</span>`).join('')}</div>`:(R.results.length?'<p class="lead" style="margin:0;text-align:center">No misses. Amazing!</p>':'');
+ $('#dAgain').hidden=!missed.length;$('#doneOv').hidden=false;if(pct>=80)confetti();
+ const p={key:R.key,week:R.week,attempt:R.attempt,mode:'bee',results:rest,done:n,right:R.right,total:n};
+ try{const r=await apiRetry('finishTest',p);if(!r)throw new Error('offline');ST=r.state;header();const info=tInfo(R.week,R.key);
+  $('#dMedal').innerHTML=`<div class="card" style="text-align:center">${r.counts?`Attempt ${r.attempt} of ${META.testAttempts}`:`Practice attempt ${r.attempt} (only the first ${META.testAttempts} count)`} · Best of 3: <b>${info&&info.best!=null?info.best:pct}%</b></div>`}
+ catch(e){$('#dMedal').innerHTML='';$('#dErr').textContent='Could not save the end of this test. It will be saved when the internet is back; keep the app open.'}}
 async function flushPending(){while(PENDING.length){try{const r=await api('saveRound',TOKEN,PENDING[0]);ST=r.state;PENDING.shift()}catch(e){break}}}
 
 /* ---------- family ---------- */
@@ -504,8 +575,9 @@ function family(){const kids=ST.family;const eff=p=>p.squares*10+p.streak*5+p.me
  $('#v-family').innerHTML=`<h2>Family board</h2><p class="lead">Everyone is on their own list, so the board compares effort, accuracy and medals, not raw points. Squares are for this week (Week ${ST.curWeek}).</p>
  <div class="row" style="margin-bottom:14px"><div class="seg" id="famSeg">${[['effort','Effort'],['acc','Accuracy'],['medals','Medals']].map(([k,l])=>`<button data-k="${k}" aria-pressed="${famSort===k}">${l}</button>`).join('')}</div></div>
  <div class="cards">${sorted.map((p,i)=>`<div class="fam"><div class="hd"><span class="av" style="background:${avc(p.name)}">${esc(p.name[0])}</span><div><h3>${i===0&&eff(p)>0?'🏆 ':''}${esc(p.name)}</h3><span class="lead" style="margin:0;font-size:.9em">${p.level==='P'?'Primary':'Junior'} list · ${p.streak}-day streak</span></div></div>
-  <div class="stats"><div class="stat"><small>Squares this week</small><b>${p.squares} / 7</b></div><div class="stat"><small>Accuracy</small><b>${p.acc}%</b></div><div class="stat"><small>Words mastered</small><b>${p.mastered}</b></div><div class="stat"><small>Medals</small><b>${p.medals.length} / 50</b></div></div>
-  <div class="mini">${p.prog.map(s=>`<i style="${cellStyle(s)}"></i>`).join('')}</div>
+  <div class="stats"><div class="stat"><small>Squares this week</small><b>${p.squares} / 9</b></div><div class="stat"><small>Accuracy</small><b>${p.acc}%</b></div><div class="stat"><small>Words mastered</small><b>${p.mastered}</b></div><div class="stat"><small>Medals</small><b>${p.medals.length} / 50</b></div></div>
+  <div class="mini" style="grid-template-columns:repeat(9,1fr)">${p.prog.map(s=>`<i style="${cellStyle(s)}"></i>`).join('')}</div>
+  ${(()=>{const tb=(p.tests||[]).filter(t=>t.best!=null);return `<div class="stat"><small>Tests taken (best of 3)</small><b>${tb.length?tb.length+' · avg '+Math.round(tb.reduce((a,t)=>a+t.best,0)/tb.length)+'%':'None yet'}</b></div>`})()}
   <div class="medals">${p.medals.map(id=>MD[id]?medalSvg(MD[id]):'').join('')}</div></div>`).join('')}</div>`;
  $('#famSeg').onclick=e=>{const b=e.target.closest('[data-k]');if(b){famSort=b.dataset.k;family()}}}
 
@@ -519,20 +591,28 @@ function medals(){const k=ST.kid,has=id=>k.medals.includes(id);
 
 /* ---------- parent ---------- */
 let pWeek=null;
+function testsPanel(kids){const maxW=Math.max(1,...kids.map(k=>k.unlocked)),rows=[];
+ for(let w=1;w<=maxW;w++){rows.push([`Week ${w} · mid-week`,w,'mid']);rows.push([`Week ${w} · end-of-week`,w,'end'])}
+ (META.tests||[]).forEach(b=>rows.push([`${b.label} · ${fmtDate(b.date)}`,weekOfDate(b.date),'big:'+b.id,b.date]));
+ rows.sort((a,b)=>a[1]-b[1]||(a[3]?1:0)-(b[3]?1:0));
+ const cell=(k,w,key)=>{const t=(k.tests||{})[w+'|'+key];if(!t)return '<span style="color:var(--muted)">–</span>';if(t.best==null)return t.open?`<i>in progress (${t.open.done} done)</i>`:'–';
+  return `<b>${t.best}%</b> <small style="color:var(--muted)">${t.attempts} ${t.attempts===1?'try':'tries'}${t.open?' · 1 in progress':''}</small>`};
+ return `<div class="card" style="margin-top:16px"><h3 style="font-size:1.3em;margin-bottom:4px">Tests</h3><p class="lead" style="margin:0 0 8px;font-size:.9em">The score shown is the best of each kid's first ${META.testAttempts} attempts. Ananya's tests are 30 and 60 words; the boys' are 50 and 100.</p>
+ <div class="scroll" style="max-height:420px;overflow:auto"><table><thead><tr><th>Test</th>${kids.map(k=>`<th>${esc(k.name)}</th>`).join('')}</tr></thead><tbody>${rows.map(([l,w,key,d])=>`<tr style="${d&&d>ST.today?'opacity:.55':''}"><td>${esc(l)}${d&&d>ST.today?' <small>(upcoming)</small>':''}</td>${kids.map(k=>`<td>${cell(k,w,key)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`}
 function parent(){const P=ST.parent,kids=P.kids;if(pWeek==null)pWeek=Math.min(ST.curWeek,Math.max(META.contentWeeks.P,META.contentWeeks.J));
  const ruleAcc=k=>{const wo=weekObj(pWeek,k.level);if(!wo)return[];return wo.rules.map(r=>{const ws=new Set([...r.e,...r.m,...r.h]);const a=P.answers.filter(x=>x.kid===k.name&&ws.has(x.word));return{name:r.name,n:a.length,pct:a.length?Math.round(100*a.filter(x=>x.ok).length/a.length):null}})};
- const challenge=k=>{const wo=weekObj(pWeek,k.level);if(!wo||wo.revision)return[];const used=new Set(wo.rules.flatMap(r=>[...r.e,...r.m,...r.h]));const lv=CONTENT[k.level];
-  return lv.official.filter(w=>!used.has(w)&&!(RULEOF[k.level]||{})[w]&&wo.rules.some(r=>new RegExp(r.hl,'i').test(w))).slice(0,14)};
+ const challenge=k=>{const off=CONTENT[k.level].offlist||[];const i=((pWeek-1)*14)%Math.max(1,off.length);return off.slice(i,i+14)};
  $('#v-parent').innerHTML=`<h2>Parent dashboard</h2><p class="lead">Today is Week ${ST.curWeek} (${fmtD(weekStart(ST.curWeek))} to ${fmtD(new Date(weekStart(ST.curWeek).getTime()+6*864e5))}). Lessons are ready for Weeks 1 to ${Math.min(META.contentWeeks.P,META.contentWeeks.J)}; revision weeks 13 to 20 build themselves.</p>
  <div class="scroll"><table><thead><tr><th>Kid</th><th>List</th><th>This week</th><th>Accuracy</th><th>Mastered</th><th>Redo</th><th>Streak</th><th>Medals</th><th>Mode</th><th>Weeks open</th></tr></thead><tbody>
- ${kids.map(k=>`<tr><td><b>${esc(k.name)}</b></td><td>${k.level==='P'?'Primary':'Junior'}</td><td><div class="mini" style="grid-template-columns:repeat(7,16px)">${ROWS.map(([t])=>`<i style="${cellStyle(k.best[ST.curWeek+'-'+t])}"></i>`).join('')}</div></td><td class="num">${k.acc}%</td><td class="num">${k.mastered}</td><td class="num">${k.redo.length}</td><td class="num">${k.streak}</td><td class="num">${k.medals.length}</td>
+ ${kids.map(k=>`<tr><td><b>${esc(k.name)}</b></td><td>${k.level==='P'?'Primary':'Junior'}</td><td><div class="mini" style="grid-template-columns:repeat(9,14px)">${SQ.map(t=>`<i style="${cellStyle(k.best[ST.curWeek+'-'+t])}"></i>`).join('')}</div></td><td class="num">${k.acc}%</td><td class="num">${k.mastered}</td><td class="num">${k.redo.length}</td><td class="num">${k.streak}</td><td class="num">${k.medals.length}</td>
  <td><select data-mode="${esc(k.name)}" aria-label="Mode for ${esc(k.name)}"><option value="practice" ${k.mode!=='bee'?'selected':''}>Practice</option><option value="bee" ${k.mode==='bee'?'selected':''}>Bee mode</option></select></td>
  <td class="num">Up to W${k.unlocked} <button class="btn" data-unlock="${esc(k.name)}" style="min-height:34px;padding:2px 10px" title="Open the next week early">+1</button></td></tr>`).join('')}</tbody></table></div>
+ ${testsPanel(kids)}
  <div class="row" style="margin-top:14px"><span style="font-weight:800">Show details for week</span><div class="seg" id="pwSeg">${Array.from({length:Math.max(META.contentWeeks.P,META.contentWeeks.J)},(_,i)=>`<button data-pw="${i+1}" aria-pressed="${pWeek===i+1}">W${i+1}</button>`).join('')}</div></div>
  <div class="pgrid">
   <div class="card"><h3 style="font-size:1.3em;margin-bottom:6px">Accuracy by rule · Week ${pWeek}</h3>${kids.map(k=>`<p style="margin:10px 0 4px;font-weight:800">${esc(k.name)}</p><div class="bars">${ruleAcc(k).map(r=>`<div class="bar"><span>${esc(r.name)}</span><span class="t"><i style="width:${r.pct||0}%"></i></span><span class="v">${r.pct==null?'–':r.pct+'%'}</span></div>`).join('')}</div>`).join('')}</div>
   <div class="card"><h3 style="font-size:1.3em;margin-bottom:6px">Redo lists</h3>${kids.map(k=>`<p style="margin:10px 0 4px;font-weight:800">${esc(k.name)} · ${k.redo.length}</p><div class="wlist">${k.redo.length?k.redo.slice(0,40).map(w=>`<span>${esc(w)}</span>`).join(''):'<i>Empty</i>'}</div>`).join('')}
-   <h3 style="font-size:1.3em;margin:18px 0 4px">Challenge words · Week ${pWeek}</h3><p class="lead" style="margin:0 0 6px;font-size:.9em">More official words with this week's letter patterns, for extra oral practice. Some may break the rule, which makes them good trap words. Parent only.</p>
+   <h3 style="font-size:1.3em;margin:18px 0 4px">Challenge words · Week ${pWeek}</h3><p class="lead" style="margin:0 0 6px;font-size:.9em">Harder words that are not on the official list, like the ones used once the official rounds run out. Parent only, for extra oral practice.</p>
    ${['P','J'].map(l=>{const k=kids.find(x=>x.level===l);if(!k)return'';const c=challenge(k);return `<p style="margin:8px 0 4px;font-weight:800">${l==='P'?'Primary':'Junior'}</p><div class="wlist">${c.length?c.map(w=>`<span>${esc(w)}</span>`).join(''):'<i>None left</i>'}</div>`}).join('')}</div>
   <div class="card"><h3 style="font-size:1.3em;margin-bottom:10px">Passwords</h3>
    ${kids.map(k=>`<form class="row pwf" data-kid="${esc(k.name)}" style="margin-bottom:8px"><label style="min-width:5em;font-weight:800" for="pw-${esc(k.name)}">${esc(k.name)}</label><input id="pw-${esc(k.name)}" type="text" autocomplete="off" placeholder="New password" style="flex:1;min-width:8em"><button class="btn" type="submit">Set</button></form>`).join('')}
@@ -590,7 +670,7 @@ document.addEventListener('click',e=>{
  const wg=e.target.closest('[data-week-go]');if(wg){selWeek=+wg.dataset.weekGo;lesson();return}
  const t=e.target.closest('[data-task]');if(t&&!t.classList.contains('lock')&&ST&&ST.kid){const k=t.dataset.task,w=+t.dataset.wk;$('#doneOv').hidden=true;selWeek=w;
   if(k==='lesson'){show('lesson');$$('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v==='lesson'))}
-  else if(k==='redo')startRound('redo',w,ST.kid.redo.slice(0,15));else startRound(k,w);return}
+  else if(k==='redo')startRound('redo',w,ST.kid.redo.slice(0,15));else if(['mid','end','big'].includes(k))startTestFlow(k,w);else startRound(k,w);return}
  const h=e.target.closest('[data-hear]');if(h){say(h.dataset.hear);return}
  const r=e.target.closest('[data-read]');if(r){say(slides[+r.dataset.read].read)}});
 $('#meBtn').onclick=whoUI;
@@ -598,8 +678,8 @@ $('#styleBtn').onclick=()=>{styleUI();$('#styleOv').hidden=false};
 $('#styleDone').onclick=()=>{$('#styleOv').hidden=true;api('saveStyle',TOKEN,ST.me.style).catch(()=>{})};
 $('#styleOv').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const s=ST.me.style;if(b.dataset.th)s.theme=b.dataset.th;else if(b.dataset.fo)s.font=b.dataset.fo;else if(b.dataset.sz)s.size=b.dataset.sz;else if(b.dataset.rt){s.rate=b.dataset.rt;say('This is how fast I will read.')}else if(b.id==='voiceTry'){say('Your word is supreme. Supreme.');return}else return;applyStyle();styleUI()});
 $('#voiceSel').onchange=e=>{ST.me.style.voice=e.target.value;say('Hi! I will read your words.')};
-$('#dHome').onclick=()=>{$('#doneOv').hidden=true;R=null;flushPending();show('home')};
-$('#dAgain').onclick=()=>{$('#doneOv').hidden=true;startRound('redo',R.week,R.missed)};
+$('#dHome').onclick=()=>{$('#doneOv').hidden=true;$('#dT').textContent='Round complete!';R=null;flushPending();flushPendingT();show('home')};
+$('#dAgain').onclick=()=>{$('#doneOv').hidden=true;$('#dT').textContent='Round complete!';startRound('redo',R.week,R.missed)};
 boot();
 }
 </script>
